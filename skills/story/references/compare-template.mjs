@@ -12,7 +12,8 @@
 // social cards at 1080x1350 (portrait, the house default), 1080x1080 (square) and 1200x630 (link);
 // plus, with altForm, the figure in a second form for the post's switcher. The design is the
 // approved "quiet" direction: circles side by side, Lora (embedded as Comparatron Serif), warm
-// near-black mass, one vermilion accent on the small value's own mark, white, generous space.
+// near-black mass, one vermilion accent on the small value's own mark (or the big one's, with
+// accentOn: "big"), white, generous space.
 //
 // The build throws, so a figure that breaks a rule cannot ship: title over 10 words, deck over 15,
 // anything but two positive values, a mark not wholly on the canvas, an area (or length) off true
@@ -183,17 +184,39 @@ function kicker(cv, x, y, width, size, s, P, draw = true) {
 // Each draws the pair into (x, y, width w) with the big mark's side (or diameter, or the bars'
 // full length) L, and returns { h, right, markH }. big and small are the items, big first.
 
-/** The big value inside the mass, top-left (or centred), as large as fits; null when it cannot. */
-function valueInside(cv, x, y, L, t, item, P, { centre = false, cx, cy } = {}) {
+/** The largest size at which `item`'s value fits inside a mark L across (centred in a circle, or
+ * top-left in a square), capped at t.maxBig. */
+function insideSize(L, t, item, centre) {
+  const pad = Math.max(12, L * 0.055);
+  return Math.min(t.maxBig, (centre ? L * 0.72 : L - 2 * pad) / (measure(item.display, 1, { weight: 600, ls: -0.02 }) || 1));
+}
+
+/** A value inside its mark (the big one by default), top-left (or centred), as large as fits or at
+ * `size`; null when it cannot be printed at t.small or more. */
+function valueInside(cv, x, y, L, t, item, P, { centre = false, cx, cy, on = "big", size } = {}) {
   const pad = Math.max(12, L * 0.055);
   const o = { weight: 600, ls: -0.02 };
-  const room = centre ? L * 0.72 : L - 2 * pad;
-  const size = Math.min(t.maxBig, room / (measure(item.display, 1, o) || 1));
+  size ??= insideSize(L, t, item, centre);
   if (size < t.small) return null;
   const el = centre
-    ? cv.text(cx, cy + size * 0.33, item.display, { ...o, size, fill: P.onMass, anchor: "middle", cls: "dp-cmp-value", on: "big" })
-    : cv.text(x + pad, y + pad + size * 0.85, item.display, { ...o, size, fill: P.onMass, cls: "dp-cmp-value", on: "big" });
+    ? cv.text(cx, cy + size * 0.33, item.display, { ...o, size, fill: P.onMass, anchor: "middle", cls: "dp-cmp-value", on })
+    : cv.text(x + pad, y + pad + size * 0.85, item.display, { ...o, size, fill: P.onMass, cls: "dp-cmp-value", on });
   return el;
+}
+
+/** The label under a value printed inside a mark, softened where the mark's colour allows. */
+function labelInside(cv, x, v, t, item, P, on, anchor = "start") {
+  const fill = on === "big" ? P.big : P.small;
+  const opacity = contrast(blend(P.onMass, 0.82, fill), fill) >= 4.5 ? 0.82 : undefined;
+  return cv.text(x, v.y + v.size * 0.3 + t.label * 1.2, item.label, { size: t.label, fill: P.onMass, opacity, anchor, cls: "dp-cmp-label", on });
+}
+
+/** With spec.smallInside, both values sit inside their marks at one size (for close ratios, where
+ * the small mark is nearly as large as the big one); null when the small one cannot hold its value. */
+function sharedInside(L, s, t, big, small, P, centre) {
+  if (!P.smallInside) return null;
+  const size = Math.min(insideSize(L, t, big, centre), insideSize(s, t, small, centre));
+  return size >= t.small ? size : null;
 }
 
 /** The small value and its label beside its mark (vertically centred on cy) or, without room, under
@@ -204,7 +227,7 @@ function smallLabel(cv, mx, mw, cy, bottom, xMax, t, item, P, minX = -Infinity, 
   const lW = measure(item.label, t.label);
   const lx = mx + mw + Math.max(10, mw * 0.22);
   if (xMax - lx >= Math.max(vW, lW) + 4) {
-    cv.text(lx, cy - t.label * 0.35, item.display, { size: t.small, weight: 600, fill: P.accent, cls: "dp-cmp-value" });
+    cv.text(lx, cy - t.label * 0.35, item.display, { size: t.small, weight: 600, fill: P.smallText, cls: "dp-cmp-value" });
     cv.text(lx, cy + t.label * 0.95, item.label, { size: t.label, fill: P.ink, cls: "dp-cmp-label" });
     return { right: lx + Math.max(vW, lW), under: 0 };
   }
@@ -213,7 +236,7 @@ function smallLabel(cv, mx, mw, cy, bottom, xMax, t, item, P, minX = -Infinity, 
   const fits = lo <= hi;
   const ax = fits ? Math.min(Math.max(mx + mw / 2, lo), hi) : Math.min(Math.max(mx + mw / 2, half + 1), hi);
   const vy = (fits ? bottom : Math.max(bottom, belowY) + t.label * 1.7) + t.small * 1.15;
-  cv.text(ax, vy, item.display, { size: t.small, weight: 600, fill: P.accent, anchor: "middle", cls: "dp-cmp-value" });
+  cv.text(ax, vy, item.display, { size: t.small, weight: 600, fill: P.smallText, anchor: "middle", cls: "dp-cmp-value" });
   cv.text(ax, vy + t.label * 1.3, item.label, { size: t.label, fill: P.ink, anchor: "middle", cls: "dp-cmp-label" });
   return { right: ax + half, under: vy + t.label * 1.3 + t.label * 0.24 - bottom };
 }
@@ -225,13 +248,20 @@ export const FORMS = {
     use: "The default. Two squares on one baseline: area and height both carry the ratio, and square areas are the easiest areas to judge. Ratios from about 2 to about 400.",
     draw(cv, x, y, w, L, t, { big, small, R }, P) {
       const s = L / Math.sqrt(R);
-      cv.rect(x, y, L, L, P.mass, { id: "big", cls: "dp-cmp-mark", value: big.value });
-      const inside = valueInside(cv, x, y, L, t, big, P);
+      const shared = sharedInside(L, s, t, big, small, P, false);
+      cv.rect(x, y, L, L, P.big, { id: "big", cls: "dp-cmp-mark", value: big.value });
+      const inside = valueInside(cv, x, y, L, t, big, P, { size: shared ?? undefined });
       const sx = x + L + t.gap;
-      cv.rect(sx, y + L - s, s, s, P.accent, { id: "small", cls: "dp-cmp-mark", value: small.value });
+      cv.rect(sx, y + L - s, s, s, P.small, { id: "small", cls: "dp-cmp-mark", value: small.value });
+      if (shared && inside) {
+        const v = valueInside(cv, sx, y + L - s, s, t, small, P, { on: "small", size: shared });
+        labelInside(cv, x + Math.max(12, L * 0.055), inside, t, big, P, "big");
+        labelInside(cv, sx + Math.max(12, s * 0.055), v, t, small, P, "small");
+        return { h: L, right: sx + s, markH: L };
+      }
       // The big mark's label sits inside it, under its value, so the number is never nameless.
       let h = L;
-      if (inside) cv.text(x + Math.max(12, L * 0.055), inside.y + inside.size * 0.3 + t.label * 1.2, big.label, { size: t.label, fill: P.onMass, opacity: 0.82, cls: "dp-cmp-label", on: "big" });
+      if (inside) labelInside(cv, x + Math.max(12, L * 0.055), inside, t, big, P, "big");
       else { cv.text(x, y + L + t.small * 1.15, big.display, { size: t.small, weight: 600, fill: P.ink, cls: "dp-cmp-value" }); h = L + t.small * 1.15 + t.label * 1.4; cv.text(x, y + h, big.label, { size: t.label, fill: P.ink, cls: "dp-cmp-label" }); }
       const sl = smallLabel(cv, sx, s, y + L - s / 2, y + L, x + w, t, small, P, x + L, y + L + t.label * 0.4);
       return { h: Math.max(h, L + sl.under), right: Math.max(sl.right, sx + s), markH: L };
@@ -243,14 +273,13 @@ export const FORMS = {
     use: "The Billion Dollar-o-Gram move: the small square in the big one's corner, so the leftover shows. For a part against its whole, or when the small value is under about a twentieth.",
     draw(cv, x, y, w, L, t, { big, small, R }, P) {
       const s = L / Math.sqrt(R);
-      cv.rect(x, y, L, L, P.mass, { id: "big", cls: "dp-cmp-mark", value: big.value });
+      cv.rect(x, y, L, L, P.big, { id: "big", cls: "dp-cmp-mark", value: big.value });
       const v = valueInside(cv, x, y, L, t, big, P);
       if (!v) throw new Error("compare: the big value does not fit inside the nested square; use sideSquares");
-      const pad = Math.max(12, L * 0.055);
-      cv.text(x + pad, v.y + v.size * 0.3 + t.label * 1.2, big.label, { size: t.label, fill: P.onMass, opacity: 0.82, cls: "dp-cmp-label", on: "big" });
-      cv.rect(x, y + L - s, s, s, P.accent, { id: "small", cls: "dp-cmp-mark", value: small.value });
+      labelInside(cv, x + Math.max(12, L * 0.055), v, t, big, P, "big");
+      cv.rect(x, y + L - s, s, s, P.small, { id: "small", cls: "dp-cmp-mark", value: small.value });
       const by = y + L + t.small * 1.1;
-      const vt = cv.text(x, by, small.display, { size: t.small, weight: 600, fill: P.accent, cls: "dp-cmp-value" });
+      const vt = cv.text(x, by, small.display, { size: t.small, weight: 600, fill: P.smallText, cls: "dp-cmp-value" });
       const lt = cv.text(vt.right + t.small * 0.3, by, small.label, { size: t.label, fill: P.ink, cls: "dp-cmp-label" });
       return { h: L + t.small * 1.1 + t.label * 0.3, right: Math.max(x + L, lt.right), markH: L };
     },
@@ -261,12 +290,18 @@ export const FORMS = {
     use: "The 2010 and 2020 Comparotron signature, gentlest on the eye; circle areas are the hardest to judge, so the ratio is under-read. For a warm, iconic card when both values are printed large.",
     draw(cv, x, y, w, L, t, { big, small, R }, P) {
       const rb = L / 2, rs = rb / Math.sqrt(R), cy = y + rb;
-      cv.circle(x + rb, cy, rb, P.mass, { id: "big", cls: "dp-cmp-mark", value: big.value });
-      const inside = valueInside(cv, x, y, L, t, big, P, { centre: true, cx: x + rb, cy: cy - t.label * 0.75 });
+      const shared = sharedInside(L, 2 * rs, t, big, small, P, true);
+      cv.circle(x + rb, cy, rb, P.big, { id: "big", cls: "dp-cmp-mark", value: big.value });
+      const inside = valueInside(cv, x, y, L, t, big, P, { centre: true, cx: x + rb, cy: cy - t.label * 0.75, size: shared ?? undefined });
       if (!inside) throw new Error("compare: the big value does not fit inside the circle; use sideSquares");
-      cv.text(x + rb, inside.y + inside.size * 0.3 + t.label * 1.2, big.label, { size: t.label, fill: P.onMass, opacity: 0.82, anchor: "middle", cls: "dp-cmp-label", on: "big" });
+      labelInside(cv, x + rb, inside, t, big, P, "big", "middle");
       const cxs = x + L + t.gap + rs;
-      cv.circle(cxs, cy, rs, P.accent, { id: "small", cls: "dp-cmp-mark", value: small.value });
+      cv.circle(cxs, cy, rs, P.small, { id: "small", cls: "dp-cmp-mark", value: small.value });
+      if (shared) {
+        const v = valueInside(cv, cxs - rs, cy - rs, 2 * rs, t, small, P, { centre: true, cx: cxs, cy: cy - t.label * 0.75, on: "small", size: shared });
+        labelInside(cv, cxs, v, t, small, P, "small", "middle");
+        return { h: L, right: cxs + rs, markH: L };
+      }
       const sl = smallLabel(cv, cxs - rs, 2 * rs, cy, cy + rs, x + w, t, small, P, x + L, y + L + t.label * 0.4);
       return { h: Math.max(L, cy + rs - y + sl.under), right: Math.max(sl.right, cxs + rs), markH: L };
     },
@@ -277,22 +312,22 @@ export const FORMS = {
     use: "One object with a small part marked: intimate, but nested areas are the hardest of all to read. Rarely; never for a ratio the reader must retell.",
     draw(cv, x, y, w, L, t, { big, small, R }, P) {
       const rb = L / 2, rs = rb / Math.sqrt(R), cx = x + rb, cy = y + rb;
-      cv.circle(cx, cy, rb, P.mass, { id: "big", cls: "dp-cmp-mark", value: big.value });
+      cv.circle(cx, cy, rb, P.big, { id: "big", cls: "dp-cmp-mark", value: big.value });
       const v = valueInside(cv, x, y, L, t, big, P, { centre: true, cx, cy: cy - rb * 0.22 });
       if (!v) throw new Error("compare: the big value does not fit inside the circle; use sideSquares");
-      cv.text(cx, v.y + v.size * 0.3 + t.label * 1.2, big.label, { size: t.label, fill: P.onMass, opacity: 0.82, anchor: "middle", cls: "dp-cmp-label", on: "big" });
+      labelInside(cv, cx, v, t, big, P, "big", "middle");
       const scy = cy + rb - rs - 1;
-      cv.circle(cx, scy, rs, P.accent, { id: "small", cls: "dp-cmp-mark", value: small.value });
+      cv.circle(cx, scy, rs, P.small, { id: "small", cls: "dp-cmp-mark", value: small.value });
       const lx = x + L + t.gap * 0.6;
       const need = Math.max(measure(small.display, t.small, { weight: 600 }), measure(small.label, t.label));
       if (x + w - lx >= need + 4) {
         cv.line(cx + rs + 4, scy, lx - 8, scy, P.faint, { cls: "dp-cmp-leader" });
-        cv.text(lx, scy - t.label * 0.35, small.display, { size: t.small, weight: 600, fill: P.accent, cls: "dp-cmp-value" });
+        cv.text(lx, scy - t.label * 0.35, small.display, { size: t.small, weight: 600, fill: P.smallText, cls: "dp-cmp-value" });
         cv.text(lx, scy + t.label * 0.95, small.label, { size: t.label, fill: P.ink, cls: "dp-cmp-label" });
         return { h: L, right: lx + need, markH: L };
       }
       const by = y + L + t.small * 1.15;
-      cv.text(cx, by, small.display, { size: t.small, weight: 600, fill: P.accent, anchor: "middle", cls: "dp-cmp-value" });
+      cv.text(cx, by, small.display, { size: t.small, weight: 600, fill: P.smallText, anchor: "middle", cls: "dp-cmp-value" });
       cv.text(cx, by + t.label * 1.3, small.label, { size: t.label, fill: P.ink, anchor: "middle", cls: "dp-cmp-label" });
       return { h: L + t.small * 1.15 + t.label * 1.55, right: x + L, markH: L };
     },
@@ -307,13 +342,13 @@ export const FORMS = {
       const scale = (w - vW) / big.value;
       const rowGap = bh * 0.9;
       let cy = y;
-      for (const [item, fill, id] of [[big, P.mass, "big"], [small, P.accent, "small"]]) {
+      for (const [item, fill, id] of [[big, P.big, "big"], [small, P.small, "small"]]) {
         cy += t.label * 0.95;
         cv.text(x, cy, item.label, { size: t.label, weight: 500, fill: P.ink, cls: "dp-cmp-label" });
         cy += t.label * 0.55;
         const len = item.value * scale;
         cv.rect(x, cy, len, bh, fill, { id, cls: "dp-cmp-mark", value: item.value });
-        cv.text(x + len + 12, cy + bh / 2 + t.small * 1.15 * 0.36, item.display, { size: t.small * 1.15, weight: 600, fill: id === "small" ? P.accent : P.ink, cls: "dp-cmp-value" });
+        cv.text(x + len + 12, cy + bh / 2 + t.small * 1.15 * 0.36, item.display, { size: t.small * 1.15, weight: 600, fill: fill === P.accent ? P.accent : P.ink, cls: "dp-cmp-value" });
         cy += bh + rowGap;
       }
       return { h: cy - rowGap - y, right: x + w, markH: cy - rowGap - y };
@@ -449,6 +484,10 @@ function sourceStrip(cv, y, t, source, P, x0, x1) {
   return y;
 }
 
+/** How many px the pair's width moves per px of L: 1 by default (the small mark's label sits beside
+ * it at a fixed width); 1 + 1/sqrt(R) for side-by-side forms with both values inside. */
+const widthRate = (spec, A) => (spec.smallInside && ["circles", "sideSquares"].includes(spec.form) ? 1 + 1 / Math.sqrt(A.R) : 1);
+
 /** The blog figure. Narrow (default) and mobile stack title, deck, marks, kicker and source like
  * the portrait card; wide (desktop only) puts the kicker beside the marks. */
 function figure(spec, mode, A, P) {
@@ -485,12 +524,14 @@ function figure(spec, mode, A, P) {
     cv.H = Math.ceil(y + t.meta * 0.5 + pad);
     return cv;
   };
-  // Shrink the marks until they and their labels fit the width (never clip a mark).
+  // Shrink the marks until they and their labels fit the width (never clip a mark). With both values
+  // inside, the pair's width moves by 1 + 1/sqrt(R) px per px of L, so step by that.
+  const k = widthRate(spec, A);
   let L = t.L, cv = build(L);
   for (let i = 0; i < 8; i++) {
     const over = Math.max(...cv.els.filter((e) => e.type !== "line").map((e) => (e.type === "text" ? e.right : boxOf(e).right))) - (W - pad);
     if (over <= 0 || L <= 80) break; // the width decides; containment in check() is the backstop
-    L = Math.max(80, Math.floor(L - over - 1));
+    L = Math.max(80, Math.floor(L - over / k - 1));
     cv = build(L);
   }
   return cv;
@@ -512,7 +553,8 @@ function cardTall(spec, size, A, P) {
     y += t.meta * 2.4;
     y = sourceStrip(cv, y, t, spec.source, P, pad, W - pad);
     const right = Math.max(...cv.els.filter((e) => e.type !== "line").map((e) => (e.type === "text" ? e.right : boxOf(e).right)));
-    return { cv, bottom: y + t.meta * 0.24, over: Math.max(y + t.meta * 0.24 - (H - pad), right - (W - pad)) };
+    const overH = y + t.meta * 0.24 - (H - pad), overW = (right - (W - pad)) / widthRate(spec, A);
+    return { cv, bottom: y + t.meta * 0.24, over: Math.max(overH, overW) };
   };
   let L = t.L, r = build(L);
   for (let i = 0; i < 8 && r.over > 0; i++) { L = Math.floor(L - r.over - 1); if (L < t.Lmin) break; r = build(L); }
@@ -527,6 +569,8 @@ function cardLink(spec, A, P) {
   const footY = H - pad - t.meta * 0.24 - (wrap(spec.source, W - 2 * pad - measure("datahub.io", t.meta) - t.meta * 1.5, t.meta, {}, true).length - 1) * t.meta * 1.3 - t.meta * 0.9;
   const avail = footY - t.meta * 1.4 - 36 - pad;
   let L = t.L, probe;
+  // Both values inside: the pair is about L * (1 + 1/sqrt(R)) wide, so keep it inside its column.
+  if (widthRate(spec, A) > 1) L = Math.max(t.Lmin, Math.min(L, Math.floor((W - 2 * pad - 480 - t.gap) / widthRate(spec, A))));
   for (let i = 0; i < 6; i++) {
     probe = canvas(W, H, "link");
     const b = form.draw(probe, 0, 0, W - 2 * pad - 480, L, t, A, P); // leave the title column at least 480 px
@@ -565,7 +609,11 @@ function cardLink(spec, A, P) {
  *                          { alternative: { form, desktop, mobile, alt } } with the same text
  *   layout                 "narrow" (default: the card's vertical composition, `width` px, 680) or
  *                          "wide" (1024 px, kicker beside the marks, for the breakout snippet)
- *   accent                 the small value's colour (default vermilion #c8381f; >= 4.5:1 on white)
+ *   accent                 the accent colour (default vermilion #c8381f; >= 4.5:1 on white)
+ *   accentOn               "small" (default) or "big": which mark takes the accent; the other takes
+ *                          the mass. "big" when the big value is the surprise (interest > defense)
+ *   smallInside            true: print the small value and label inside its mark too, both values at
+ *                          one size (circles and sideSquares; for close ratios, under about 2 to 1)
  *   card                   overrides for the cards: { title, deck, source, kicker, alt, form } (40 words max);
  *                          card.link overrides the 1200x630 card alone, and its linkDeck is an
  *                          italic line under the title (the link card shows no deck otherwise)
@@ -597,7 +645,12 @@ export function compare(spec) {
     const printed = num(big.display) / num(small.display);
     if (Math.abs(printed / R - 1) >= MAX_PRINTED_RATIO_ERROR) throw new Error(`compare ${id}: the printed values give ${printed.toFixed(2)} to 1 but the data give ${R.toFixed(2)}; print one more digit ("${small.display}" is too rounded)`);
   }
-  const P = { ...CP, accent: s.accent ?? CP.accent };
+  if (!["small", "big"].includes(s.accentOn ?? "small")) throw new Error(`compare ${id}: accentOn must be "small" or "big"`);
+  const P = { ...CP, accent: s.accent ?? CP.accent, smallInside: !!s.smallInside };
+  // The accent marks the value that carries the point: the small one by default; the big one when the
+  // big value is the surprise (accentOn: "big"), and then the small mark takes the mass.
+  const accentBig = s.accentOn === "big";
+  Object.assign(P, { big: accentBig ? P.accent : P.mass, small: accentBig ? P.mass : P.accent, smallText: accentBig ? P.ink : P.accent });
   if (contrast(P.accent, P.ground) < 4.5) throw new Error(`compare ${id}: accent ${P.accent} is ${contrast(P.accent, P.ground).toFixed(1)}:1 on white; it colours text, so it needs 4.5:1`);
   const A = { big, small, R };
   const form = FORMS[s.form];
