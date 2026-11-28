@@ -24,7 +24,7 @@ Two levels:
 | 4 | **Clear primary source:** `sources` has at least one entry with an `http(s)` `path` | error | warning |
 | 5 | Every resource has a `schema` with typed fields; identifying columns have a `primaryKey` | error | warning |
 | 6 | **Upkeep declared at birth:** `upkeep.mode` is `frozen` (with `upkeep.snapshot`, a date) or `living` (with `upkeep.refresh`, a cadence, and `upkeep.workflow`, a scheduled GitHub Actions file that exists) | error | warning |
-| 7 | **Living stays fresh:** for a living dataset, the newest commit touching `data/` is within twice its cadence (weekly: 14 days), its refresh workflow is enabled on GitHub, and its latest completed refresh run (scheduled, manual or push) succeeded | error | error (declared living); warning (living inferred from a scheduled workflow) |
+| 7 | **Living stays fresh:** for a living dataset, the newest commit touching `data/` is within twice its cadence (weekly: 14 days), its refresh workflow is enabled on GitHub (as is every other workflow in the repo), it has a keepalive workflow (`templates/commons-dataset/.github/workflows/keepalive.yml`: GitHub disables scheduled jobs after 60 days without a commit), and its latest completed refresh run (scheduled, manual or push) succeeded | error | error (declared living); warning (living inferred from a scheduled workflow) |
 | 8 | Root `README.md` exists, has no H1, and has a `## What stands out` section (one striking fact, with the number) and a `## Source and licence` section | error | warning (README missing: error) |
 | 9 | The README says how the data is kept: it contains "frozen snapshot" or "updated" + the cadence | error | – |
 | 10 | Git sync ships only the dataset: if `archive/`, `scripts/`, `AGENTS.md`, `build.*`, `package*.json` or `node_modules/` exist, a root `config.json` lists them in `contentExclude` (DataHub's git sync ignores `.datahubignore`) | error | – |
@@ -46,6 +46,8 @@ Two levels:
 ```
 
 Cadences: `daily`, `weekly`, `monthly`, `quarterly`, `annual`. Default is frozen (Must rule 4). A living dataset sets `status: "monitored"`.
+
+A living dataset also carries the template's `keepalive.yml`. GitHub disables scheduled workflows in a public repo after 60 days without a commit, which silently stops refresh jobs that commit only when the data changes (35 Commons repos on 28 Nov 2026). Once a month the keepalive re-enables the repo's workflows through the GitHub API with the job's own token, which restarts the clock without commits in the data history; workflows disabled by hand stay disabled. A frozen dataset deletes it. The checker does not count the keepalive as a refresh job.
 
 ## Not machine-checked (recorded in the content bead instead)
 

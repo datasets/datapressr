@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { checkDataset, cronCadence, normaliseLicense } from "./dataset-check.mjs";
+import { checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow } from "./dataset-check.mjs";
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..", "templates", "commons-dataset");
 
@@ -128,6 +128,44 @@ test("a refresh workflow disabled on GitHub: error if declared living, warning i
     f["datapackage.json"].upkeep = { mode: "living", refresh: "monthly", workflow: ".github/workflows/update.yml" };
   });
   assert.match(checkDataset(declared, { facts }).errors.join("\n"), /refresh job not running/);
+});
+
+test("a living dataset needs a keepalive: error if declared, warning if inferred", () => {
+  const living = (keep) => fixture((f, dir) => {
+    f["datapackage.json"].upkeep = { mode: "living", refresh: "weekly", workflow: ".github/workflows/update.yml" };
+    f["datapackage.json"].status = "monitored";
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: '0 6 * * 3'\n";
+    if (!keep) rmSync(join(dir, ".github", "workflows", "keepalive.yml"));
+  });
+  assert.match(checkDataset(living(false)).errors.join("\n"), /no keepalive workflow/);
+  const ok = living(true);
+  assert.deepEqual(checkDataset(ok).errors, []);
+  // The template keepalive is recognised, and never mistaken for the refresh job.
+  assert.equal(keepaliveWorkflow(ok), ".github/workflows/keepalive.yml");
+  assert.deepEqual(scheduledWorkflows(ok).map((w) => w.file), [".github/workflows/update.yml"]);
+  const inferred = fixture((f, dir) => {
+    delete f["datapackage.json"].upkeep;
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: '0 6 1 * *'\n";
+    rmSync(join(dir, ".github", "workflows", "keepalive.yml"));
+  });
+  const r = checkDataset(inferred);
+  assert.deepEqual(r.errors, []);
+  assert.match(r.warnings.join("\n"), /no keepalive workflow/);
+  // A frozen dataset with only the keepalive left is not inferred living.
+  assert.equal(checkDataset(fixture()).upkeep, "frozen");
+});
+
+test("any other workflow disabled on GitHub is reported", () => {
+  const facts = { disabledWorkflows: [{ file: ".github/workflows/keepalive.yml", state: "disabled_inactivity" }] };
+  const declared = fixture((f) => {
+    f["datapackage.json"].upkeep = { mode: "living", refresh: "weekly", workflow: ".github/workflows/update.yml" };
+    f["datapackage.json"].status = "monitored";
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: '0 6 * * 3'\n";
+  });
+  assert.match(checkDataset(declared, { facts }).errors.join("\n"), /keepalive\.yml is disabled_inactivity/);
+  const frozen = checkDataset(fixture(), { facts });
+  assert.deepEqual(frozen.errors, []);
+  assert.match(frozen.notes.join("\n"), /disabled_inactivity/);
 });
 
 test("README rules: H1, sections, how it is kept", () => {

@@ -54,18 +54,31 @@ export function cronCadence(cron) {
   return "daily";
 }
 
-/** Scheduled workflows in a dataset: [{file, cadence}]. */
-export function scheduledWorkflows(dir) {
+/** A keepalive workflow: scheduled, and re-enables the repo's workflows through the API. */
+export const isKeepalive = (text) =>
+  /^\s*schedule:/m.test(text) && /actions\/workflows\/\S*\/enable|gh\s+workflow\s+enable/.test(text);
+
+function workflowTexts(dir) {
   const wfDir = join(dir, ".github", "workflows");
   if (!existsSync(wfDir)) return [];
+  return readdirSync(wfDir).filter((f) => /\.ya?ml$/.test(f))
+    .map((f) => ({ file: `.github/workflows/${f}`, text: readFileSync(join(wfDir, f), "utf8") }));
+}
+
+/** Scheduled workflows in a dataset, keepalives aside: [{file, cadence}]. */
+export function scheduledWorkflows(dir) {
   const out = [];
-  for (const f of readdirSync(wfDir)) {
-    if (!/\.ya?ml$/.test(f)) continue;
-    const text = readFileSync(join(wfDir, f), "utf8");
+  for (const { file, text } of workflowTexts(dir)) {
+    if (isKeepalive(text)) continue;
     const m = text.match(/^\s*schedule:\s*\n\s*-\s*cron:\s*['"]?([^'"\n]+)['"]?/m);
-    if (m) out.push({ file: `.github/workflows/${f}`, cadence: cronCadence(m[1]) });
+    if (m) out.push({ file, cadence: cronCadence(m[1]) });
   }
   return out;
+}
+
+/** The keepalive workflow file, or null (template: templates/commons-dataset/.github/workflows/keepalive.yml). */
+export function keepaliveWorkflow(dir) {
+  return workflowTexts(dir).find(({ text }) => isKeepalive(text))?.file ?? null;
 }
 
 /** Files under dir (relative paths), skipping .git and node_modules. */
@@ -166,6 +179,15 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
       const limit = 2 * CADENCE_DAYS[cadence];
       if (ageDays > limit) rule(declared, `stale: ${mode} dataset refreshed ${cadence}, but data/ last changed ${Math.floor(ageDays)} days ago (${facts.lastDataCommit.slice(0, 10)}); limit ${limit} days`);
     }
+  }
+  // GitHub disables scheduled workflows after 60 days without a commit: a living job needs a keepalive.
+  if (String(mode).startsWith("living") && (scheduled.length || mode === "living") && !keepaliveWorkflow(dir)) {
+    rule(mode === "living", "no keepalive workflow: GitHub disables scheduled jobs after 60 days without a commit; copy templates/commons-dataset/.github/workflows/keepalive.yml from datasets/datapressr (standard rule 7)");
+  }
+  for (const w of facts.disabledWorkflows ?? []) {
+    const msg = `workflow ${w.file} is ${w.state} on GitHub`;
+    if (upkeep?.mode === "frozen") notes.push(msg);
+    else rule(mode === "living", `${msg} (re-enable it, or declare the dataset a frozen snapshot)`);
   }
   if (facts.lastRun?.state) {
     // Like staleness: an error when upkeep declares the dataset living, a warning when inferred.
@@ -333,6 +355,13 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, log = 
         const facts = { remote: true, lastDataCommit: await lastDataCommit(org, repo.name).catch(() => undefined) };
         const wf = pkg.upkeep?.workflow ?? scheduledWorkflows(dir)[0]?.file;
         let runUnknown = false;
+        // Every other workflow GitHub has switched off (the refresh job's own state is reported below).
+        try {
+          const list = await gh(`/repos/${org}/${repo.name}/actions/workflows?per_page=100`);
+          facts.disabledWorkflows = (list.workflows ?? [])
+            .filter((w) => w.path?.startsWith(".github/workflows/") && w.state !== "active" && w.path !== wf)
+            .map((w) => ({ file: w.path, state: w.state }));
+        } catch { runUnknown = true; }
         if (wf) facts.lastRun = await lastRefreshRun(org, repo.name, wf).catch(() => { runUnknown = true; return null; });
         const r = checkDataset(dir, { level: "stock", repoName: repo.name, facts });
         // Big files skipped above look "missing" to the validator; say what happened instead.
@@ -340,7 +369,7 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, log = 
           r.errors = r.errors.filter((e) => !e.includes(`"${f}" does not exist`));
           r.warnings.push(`${f} is over 50 MB (not downloaded; values not checked)`);
         }
-        if (runUnknown) r.warnings.push(`refresh job not checked: could not read the runs of ${wf} (check incomplete)`);
+        if (runUnknown) r.warnings.push(`refresh job not checked: could not read the workflows or runs of ${wf ?? "this repo"} (check incomplete)`);
         r.errors.push(...(await checkCorePage(repo.name)));
         results.push({ ...row, status: r.errors.length ? "fail" : r.warnings.length ? "warn" : "pass", ...r });
       } catch (e) {
