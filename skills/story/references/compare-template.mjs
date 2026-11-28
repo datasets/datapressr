@@ -95,7 +95,7 @@ function wrap(s, width, size, o, strict = false) {
   const out = [];
   let line = "";
   const w = (x) => (strict ? checkWidth(x, size, o) : measure(x, size, o));
-  for (const word of String(s).split(/\s+/).filter(Boolean)) {
+  for (const word of String(s).split(/[ \t\r\n]+/).filter(Boolean)) { // not \s: a no-break space joins words
     const c = line ? `${line} ${word}` : word;
     if (line && w(c) > width) { out.push(line); line = word; } else line = c;
   }
@@ -135,7 +135,7 @@ function canvas(W, H, mode) {
     para(x, y, s, width, o, lh = 1.3) {
       const lines = wrap(s, width, o.size, o, true); // story-check's width estimate, so chart-clipping agrees
       // No one-word last line: take a word down from the line above.
-      if (lines.length > 1 && !/\s/.test(lines.at(-1)) && /\s/.test(lines.at(-2))) {
+      if (lines.length > 1 && !/ /.test(lines.at(-1)) && / /.test(lines.at(-2))) {
         const prev = lines.at(-2).split(" ");
         lines[lines.length - 1] = `${prev.pop()} ${lines.at(-1)}`;
         lines[lines.length - 2] = prev.join(" ");
@@ -250,15 +250,20 @@ export const FORMS = {
       const s = L / Math.sqrt(R);
       const shared = sharedInside(L, s, t, big, small, P, false);
       cv.rect(x, y, L, L, P.big, { id: "big", cls: "dp-cmp-mark", value: big.value });
-      const inside = valueInside(cv, x, y, L, t, big, P, { size: shared ?? undefined });
       const sx = x + L + t.gap;
-      cv.rect(sx, y + L - s, s, s, P.small, { id: "small", cls: "dp-cmp-mark", value: small.value });
-      if (shared && inside) {
-        const v = valueInside(cv, sx, y + L - s, s, t, small, P, { on: "small", size: shared });
-        labelInside(cv, x + Math.max(12, L * 0.055), inside, t, big, P, "big");
-        labelInside(cv, sx + Math.max(12, s * 0.055), v, t, small, P, "small");
+      if (shared) {
+        // Both text blocks on one baseline, measured from the smaller square's top (the squares are
+        // bottom-aligned), with the same inset, so the values line up across the gap.
+        const top = y + L - s;
+        const vb = valueInside(cv, x, top, s, t, big, P, { size: shared });
+        cv.rect(sx, top, s, s, P.small, { id: "small", cls: "dp-cmp-mark", value: small.value });
+        const vs = valueInside(cv, sx, top, s, t, small, P, { on: "small", size: shared });
+        labelInside(cv, x + Math.max(12, s * 0.055), vb, t, big, P, "big");
+        labelInside(cv, sx + Math.max(12, s * 0.055), vs, t, small, P, "small");
         return { h: L, right: sx + s, markH: L };
       }
+      const inside = valueInside(cv, x, y, L, t, big, P);
+      cv.rect(sx, y + L - s, s, s, P.small, { id: "small", cls: "dp-cmp-mark", value: small.value });
       // The big mark's label sits inside it, under its value, so the number is never nameless.
       let h = L;
       if (inside) labelInside(cv, x + Math.max(12, L * 0.055), inside, t, big, P, "big");
