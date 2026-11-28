@@ -709,13 +709,14 @@ export function compare(spec) {
  * both figures, the default first. ids are prefixed with the slug, so two switchers can share a page.
  *   files: { desktop, mobile, altDesktop?, altMobile? } published file names
  *   labels: [default, alternative] for the switcher, e.g. ["Circles", "Nested squares"]
+ *   key: the id stem when one post has two switchers (default: the slug), e.g. `${slug}-2021`
  */
-export function mdx({ slug, files, alt, altAlt, labels = ["Circles", "Nested squares"], accent = CP.accent }) {
+export function mdx({ slug, files, alt, altAlt, labels = ["Circles", "Nested squares"], accent = CP.accent, key = slug }) {
   const url = (f) => `https://datahub.io/blog/${slug}/_r/-/${f}`;
   const q = (s) => String(s).replace(/"/g, "&quot;");
   const pic = (d, m, a, cls) => `<picture${cls ? ` className="${cls}"` : ""}><source media="(max-width: 640px)" srcSet="${url(m)}" /><img src="${url(d)}" alt="${q(a)}" style={{ width: "100%", height: "auto", display: "block" }} /></picture>`;
   if (!files.altDesktop) return `<figure style={{ margin: "2em 0" }}>\n  ${pic(files.desktop, files.mobile, alt)}\n</figure>`;
-  const k = `cmp-${slug.replace(/[^a-z0-9-]/gi, "")}`;
+  const k = `cmp-${String(key).replace(/[^a-z0-9-]/gi, "")}`;
   const css = [
     `.${k} input{position:absolute;opacity:0;width:1px;height:1px;margin:0}`,
     `.${k} .${k}-sw{font-size:14px;line-height:1.4;color:#6b6760;margin:0 0 10px}`,
