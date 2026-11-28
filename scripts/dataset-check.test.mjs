@@ -114,6 +114,22 @@ test("a failing refresh job is an error", () => {
   assert.match(r.errors.join("\n"), /refresh job failing/);
 });
 
+test("a refresh workflow disabled on GitHub: error if declared living, warning if inferred", () => {
+  const facts = { lastRun: { conclusion: null, state: "disabled_inactivity" } };
+  const inferred = fixture((f) => {
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: '0 6 1 * *'\n";
+    delete f["datapackage.json"].upkeep;
+  });
+  const r = checkDataset(inferred, { facts });
+  assert.deepEqual(r.errors, []);
+  assert.match(r.warnings.join("\n"), /refresh job not running: workflow is disabled_inactivity/);
+  const declared = fixture((f) => {
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: '0 6 1 * *'\n";
+    f["datapackage.json"].upkeep = { mode: "living", refresh: "monthly", workflow: ".github/workflows/update.yml" };
+  });
+  assert.match(checkDataset(declared, { facts }).errors.join("\n"), /refresh job not running/);
+});
+
 test("README rules: H1, sections, how it is kept", () => {
   const dir = fixture((f) => { f["README.md"] = "# Widgets\n\nSome widgets.\n"; });
   const errs = checkDataset(dir, { level: "new" }).errors.join("\n");

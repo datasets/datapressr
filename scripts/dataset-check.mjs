@@ -167,8 +167,11 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
       if (ageDays > limit) rule(declared, `stale: ${mode} dataset refreshed ${cadence}, but data/ last changed ${Math.floor(ageDays)} days ago (${facts.lastDataCommit.slice(0, 10)}); limit ${limit} days`);
     }
   }
-  if (facts.lastRun && facts.lastRun.conclusion && !["success", "skipped", "neutral"].includes(facts.lastRun.conclusion)) {
-    errors.push(`refresh job failing: last scheduled run ${facts.lastRun.conclusion} on ${String(facts.lastRun.at).slice(0, 10)}`);
+  if (facts.lastRun?.state) {
+    // Like staleness: an error when upkeep declares the dataset living, a warning when inferred.
+    rule(mode === "living", `refresh job not running: workflow is ${facts.lastRun.state} on GitHub (re-enable it, or declare the dataset a frozen snapshot)`);
+  } else if (facts.lastRun && facts.lastRun.conclusion && !["success", "skipped", "neutral"].includes(facts.lastRun.conclusion)) {
+    errors.push(`refresh job failing: last ${facts.lastRun.event ?? "scheduled"} run ${facts.lastRun.conclusion} on ${String(facts.lastRun.at).slice(0, 10)}`);
   }
 
   // Rules 8 and 9: README shape.
@@ -274,10 +277,17 @@ async function lastDataCommit(org, repo) {
   return commits[0]?.commit?.committer?.date ?? null;
 }
 
-async function lastScheduledRun(org, repo, workflowFile) {
-  const runs = await gh(`/repos/${org}/${repo}/actions/workflows/${basename(workflowFile)}/runs?event=schedule&status=completed&per_page=1`);
-  const r = runs.workflow_runs?.[0];
-  return r ? { conclusion: r.conclusion, at: r.created_at } : null;
+async function lastRefreshRun(org, repo, workflowFile) {
+  // Latest completed run of the refresh workflow from a schedule, a manual dispatch
+  // or a push, so a fix confirmed by a manual run counts before the next cron fires.
+  const wf = basename(workflowFile);
+  const meta = await gh(`/repos/${org}/${repo}/actions/workflows/${wf}`);
+  if (meta.state && meta.state !== "active") return { conclusion: null, state: meta.state };
+  // One query per event, so runs from pull requests can't push the latest refresh off the page.
+  const latest = await Promise.all(["schedule", "workflow_dispatch", "push"].map((event) =>
+    gh(`/repos/${org}/${repo}/actions/workflows/${wf}/runs?event=${event}&status=completed&per_page=1`).then((x) => x.workflow_runs?.[0])));
+  const r = latest.filter(Boolean).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return r ? { conclusion: r.conclusion, at: r.created_at, event: r.event } : null;
 }
 
 /** Stock run over every public repo in an org that has a datapackage.json. */
@@ -323,7 +333,7 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, log = 
         const facts = { remote: true, lastDataCommit: await lastDataCommit(org, repo.name).catch(() => undefined) };
         const wf = pkg.upkeep?.workflow ?? scheduledWorkflows(dir)[0]?.file;
         let runUnknown = false;
-        if (wf) facts.lastRun = await lastScheduledRun(org, repo.name, wf).catch(() => { runUnknown = true; return null; });
+        if (wf) facts.lastRun = await lastRefreshRun(org, repo.name, wf).catch(() => { runUnknown = true; return null; });
         const r = checkDataset(dir, { level: "stock", repoName: repo.name, facts });
         // Big files skipped above look "missing" to the validator; say what happened instead.
         for (const f of row.bigFiles ?? []) {
