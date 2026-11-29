@@ -120,8 +120,9 @@ const setAll = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) el.s
  * source line, with <title>/<desc> and role="img" for screen readers.
  * id must be unique per SVG (e.g. "<slug>-<chart>-mobile").
  */
-export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", mode }) {
+export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", mode, theme }) {
   const t = T[mode];
+  const th = themed(theme);
   const plot = fig.tagName.toLowerCase() === "svg" ? fig : fig.querySelector("svg");
   if (plot !== fig) {
     const style = fig.querySelector("style");
@@ -136,26 +137,31 @@ export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", 
     for (const l of wrap(text, W - 2 * PAD, size, weight >= 700)) { y += size * lh; texts.push({ cls, y, size, fill, weight, l }); }
     y += gap;
   };
-  add("dp-title", title, t.title, C.ink, 700, 4);
-  add("dp-subtitle", subtitle, t.subtitle, C.muted, 400, 8);
+  add("dp-title", title, t.title, th.ink, 700, 4);
+  add("dp-subtitle", subtitle, t.subtitle, th.muted, 400, 8);
   const plotY = y;
   y += Number(plot.getAttribute("height")) + 6;
   const ruleY = y;
   y += 2;
-  add("dp-note", notes, t.source, C.faint, 400, 0, 1.3);
-  add("dp-source", source, t.source, C.faint, 400, 0, 1.3);
+  add("dp-note", notes, t.source, th.faint, 400, 0, 1.3);
+  add("dp-source", source, t.source, th.faint, 400, 0, 1.3);
   const H = Math.ceil(y + 8);
 
   const outer = setAll(document.createElementNS(ns, "svg"), {
     xmlns: ns, "data-dp-frame": "1", role: "img", "aria-labelledby": `${id}-title ${id}-desc`,
-    width: W, height: H, viewBox: `0 0 ${W} ${H}`, "font-family": FAMILY, fill: C.ink,
+    width: W, height: H, viewBox: `0 0 ${W} ${H}`, "font-family": th.family, fill: th.ink,
   });
   const titleEl = setAll(document.createElementNS(ns, "title"), { id: `${id}-title` });
   titleEl.textContent = title;
   const desc = setAll(document.createElementNS(ns, "desc"), { id: `${id}-desc` });
   desc.textContent = [subtitle, alt, notes, source].filter(Boolean).join(". ").replace(/\.\./g, ".");
-  outer.append(titleEl, desc, setAll(document.createElementNS(ns, "rect"), { width: W, height: H, fill: C.bg }));
-  outer.append(setAll(document.createElementNS(ns, "line"), { x1: PAD, x2: W - PAD, y1: ruleY, y2: ruleY, stroke: C.grid }));
+  outer.append(titleEl, desc);
+  if (th.css) { // e.g. @font-face rules with an embedded font: an <img> cannot load the page's fonts
+    const defs = document.createElementNS(ns, "defs"), st = document.createElementNS(ns, "style");
+    st.textContent = th.css; defs.appendChild(st); outer.appendChild(defs);
+  }
+  outer.append(setAll(document.createElementNS(ns, "rect"), { width: W, height: H, fill: C.bg }));
+  outer.append(setAll(document.createElementNS(ns, "line"), { x1: PAD, x2: W - PAD, y1: ruleY, y2: ruleY, stroke: th.grid }));
   for (const tx of texts) {
     const e = setAll(document.createElementNS(ns, "text"), { class: tx.cls, x: PAD, y: tx.y.toFixed(1), "font-size": tx.size, fill: tx.fill, "font-weight": tx.weight });
     e.textContent = tx.l;
@@ -165,12 +171,16 @@ export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", 
   plot.removeAttribute("xmlns");
   outer.appendChild(plot);
   const s = outer.outerHTML;
-  if (/NaN|Infinity|undefined|=>/.test(s)) throw new Error(`${id}: NaN, Infinity, undefined or function source in the SVG`);
+  if (/NaN|Infinity|undefined|=>/.test(s.replace(/<style>[\s\S]*?<\/style>/g, ""))) throw new Error(`${id}: NaN, Infinity, undefined or function source in the SVG`);
   return s;
 }
 
+/** Optional look for a chart that sits beside other figures (e.g. comparatrons): { family, css, ink,
+ * muted, faint, grid }. Omitted keys keep the defaults, so charts without a theme are unchanged. */
+const themed = (theme = {}) => ({ family: FAMILY, css: "", ink: C.ink, muted: C.muted, faint: C.faint, grid: C.grid, ...theme });
+
 /** Quiet axes: no tick marks, no axis line, no axis title (units go in the subtitle). */
-const quietAxis = (t) => ({ label: null, tickSize: 0, fontSize: t.tick, color: C.faint });
+const quietAxis = (t, th = themed()) => ({ label: null, tickSize: 0, fontSize: t.tick, color: th.faint });
 
 /**
  * Build one chart at both sizes from one spec. `plot(mode, t)` returns the Plot options
@@ -178,7 +188,8 @@ const quietAxis = (t) => ({ label: null, tickSize: 0, fontSize: t.tick, color: C
  * quiet axes. Gridlines are off: pass `y: { grid: true }` only when readers must read
  * values off the axis. Returns { desktop, mobile } SVG strings.
  */
-export function chart({ slug, name = "chart", title, subtitle, source, notes, alt, plot, height = {}, social }) {
+export function chart({ slug, name = "chart", title, subtitle, source, notes, alt, plot, height = {}, social, theme }) {
+  const th = themed(theme);
   const out = {};
   // A card gets its own short source line (social.source, with the period); the chart's long one
   // would spend most of the 40-word budget (datapressr-fnl.1). Falls back to the chart's.
@@ -195,11 +206,11 @@ export function chart({ slug, name = "chart", title, subtitle, source, notes, al
       marginTop: 20,
       marginBottom: 28,
       ...spec,
-      style: { fontSize: `${t.body}px`, fontFamily: FAMILY, background: C.bg, color: C.ink },
-      x: { ...quietAxis(t), ...spec.x },
-      y: { ...quietAxis(t), ...spec.y },
+      style: { fontSize: `${t.body}px`, fontFamily: th.family, background: C.bg, color: th.ink },
+      x: { ...quietAxis(t, th), ...spec.x },
+      y: { ...quietAxis(t, th), ...spec.y },
     });
-    out[mode] = frame(fig, { id: `${slug}-${name}${mode === "mobile" ? "-mobile" : ""}`, title, subtitle, source, notes, alt, mode });
+    out[mode] = frame(fig, { id: `${slug}-${name}${mode === "mobile" ? "-mobile" : ""}`, title, subtitle, source, notes, alt, mode, theme });
   }
   return out;
 }
