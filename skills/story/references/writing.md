@@ -155,7 +155,7 @@ Readers scan the title, the headings and the charts, and the title carries most 
 > Opening: Weekday morning trips before 9 am rose from 18,950 in 2015 to 41,280 in 2025, while weekend trips rose 12.7%.
 
 > **After.** Title: Has the city taken to cycling?
-> Opening: On weekday mornings, it has: the roadside counters log more than twice as many trips before 9 am as ten years ago. Weekends barely changed, so this is a commuting shift, not a leisure boom.
+> Opening: On weekday mornings, it has: the roadside counters log more than twice as many trips before 9 am as ten years ago. Weekend trips rose far less, so the growth is on weekday mornings.
 
 ## 17. Cut detail the reader doesn't need to follow the point
 
