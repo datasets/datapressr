@@ -14,17 +14,17 @@ The opening summary (SKILL.md contract: first paragraph after chart 1, at most 8
 
 > **Before.** In 2025, 41,280 trips (sensor-logged weekday crossings before 9 am, network v3.2) were recorded by the city's 64 counters, up from 18,950 in 2015.
 
-> **After.** Weekday morning bike trips in the city have more than doubled in ten years. The 64 roadside counters logged 41,280 trips before 9 am in 2025, against 18,950 in 2015.
+> **After.** Weekday morning bike trips in the city have more than doubled in ten years. The 64 roadside counters logged about 41,000 trips before 9 am in 2025, against 19,000 in 2015.
 
 ## 2. One or two numbers per sentence
 
-Give each sentence one number, two if it states a comparison. Keep the values the chart labels show (don't re-round them so prose and chart disagree), but drop values the point doesn't need: they stay on the chart and in the alt text. If a sentence lists three or more values, split it, or state the pattern and give the one value that makes it. Ranges, slope sweeps and tie thresholds that a claim check requires are exempt from the count; split them across sentences rather than cut them.
+Give each sentence one number, two if it states a comparison. Round the values as rule 15 says, the same in prose and chart labels so they agree, and drop values the point doesn't need: they stay on the chart and in the alt text. If a sentence lists three or more values, split it, or state the pattern and give the one value that makes it. Ranges, slope sweeps and tie thresholds that a claim check requires are exempt from the count; split them across sentences rather than cut them.
 
 **Check:** Count numbers per reader-facing sentence, ignoring years and the exempt kinds above. Do fewer than one in six sentences have three or more?
 
 > **Before.** Weekday morning trips rose 118.4%, weekend trips 12.7%, evening trips 31.2% and night trips 4.9%.
 
-> **After.** Weekday morning trips rose 118.4%, far faster than any other time of day. The next fastest, evening trips, rose 31.2%.
+> **After.** Weekday morning trips rose 118%, far faster than any other time of day. The next fastest, evening trips, rose 31%.
 
 ## 3. Define a term in one clause, where the reader first needs it
 
@@ -55,9 +55,9 @@ Each paragraph after the first starts by saying how it changes, qualifies or exp
 
 > **Before.** Weekend trips were 87,300 in 2025. Evening trips were 52,100 in 2025.
 
-> **After.** Weekends are the exception to the morning surge. Weekend trips rose 12.7%, about a tenth of the weekday-morning increase in percentage terms.
+> **After.** Weekends are the exception to the morning surge. Weekend trips rose 13%, about a tenth of the weekday-morning increase in percentage terms.
 
-(Only if that ratio is in the outline; otherwise stop after "rose 12.7%".)
+(Only if that ratio is in the outline; otherwise stop after "rose 13%".)
 
 ## 6. Introduce each chart in one sentence, then say what follows
 
@@ -67,7 +67,7 @@ Before every chart after the first, one sentence tells the reader what the chart
 
 > **Before.** [chart] Hourly trips peaked at 8 am at 6,420.
 
-> **After.** The change is concentrated in two hours: the chart below compares each hour of the day in 2015 and 2025. [chart] At 8 am trips reached 6,420; outside 7 to 9 am, the two years' lines almost overlap.
+> **After.** The change is concentrated in two hours: the chart below compares each hour of the day in 2015 and 2025. [chart] At 8 am trips reached about 6,400; outside 7 to 9 am, the two years' lines almost overlap.
 
 ## 7. Give each caveat once, in plain words, where the doubt arises
 
@@ -88,7 +88,7 @@ When a number is the point, set it against something the reader can picture: ano
 
 > **Before.** Weekday morning trips rose by 22,330 between 2015 and 2025.
 
-> **After.** Weekday morning trips rose by 22,330 between 2015 and 2025, more than in all other times of day combined (14,800).
+> **After.** Weekday morning trips rose by about 22,000 between 2015 and 2025, more than in all other times of day combined (about 15,000).
 
 (Both numbers are already on the chart.)
 
@@ -103,7 +103,7 @@ The last section before "How this was made" returns to the question the title ra
 > ## How this was made
 
 > **After.** ## The boom is a weekday-morning boom
-> Weekday morning trips more than doubled while weekend trips rose 12.7%: on these counts, the growth in cycling is a weekday-morning story, though the counters log trips rather than riders.
+> Weekday morning trips more than doubled while weekend trips rose 13%: on these counts, the growth in cycling is a weekday-morning story, though the counters log trips rather than riders.
 > ## How this was made
 
 ## 10. Write the prose fresh from the finding, and let the charts carry the numbers
@@ -135,6 +135,16 @@ Translating a technical measure into everyday words is where fresh prose loses a
 
 **Check:** For each plain-words phrase that stands for a measure, does it still mean the same threshold, category and denominator as the chart? Does each trend word name or match its window?
 
+## 15. Round numbers the way a person says them, and say the point plainly
+
+A reader hears "250,000", not "249,740". In prose and in chart labels, round to the precision a person would say aloud, usually two significant figures (250,000; 47,000; 8,000; 13%), and keep the exact values in the data, tables and "How this was made". Calculate changes, ratios and claim checks from full-precision data and round only the displayed result, once (`charting.md`). Keep more digits where the point depends on them (a record broken by a hundredth, a threshold like 2.1, a ranking) or a claim check requires them. Then cut scaffolding that announces a point instead of making it: "Both halves are real, but they answer different questions", "It's worth noting", "The story here is". Say the point itself. Source: owner feedback, Factory `raw/writing-feedback.md`, 2026-11-29.
+
+**Check:** Does any reader-facing number carry more digits than a person would say, other than where the extra precision keeps the claim true or a claim check requires it? Does any sentence talk about the argument instead of stating it?
+
+> **Before.** The fall in night trips from 41,280 to 23,140 (2015 to 2020) is about four times the later fall from 23,140 to 18,950. Both halves are real, but they answer different questions.
+
+> **After.** Night trips had already fallen from about 41,000 to 23,000 by 2020; the later fall, to 19,000, was about a quarter the size.
+
 ## Before handing off
 
 Run these on the finished prose, together with the claim checks in `editorial-review.md`:
@@ -145,6 +155,7 @@ Run these on the finished prose, together with the claim checks in `editorial-re
 4. Every chart after the first has a one-sentence lead-in.
 5. Every paragraph after the first opens with a link word or a back-reference.
 6. The last reader-facing paragraph answers the title's question and adds no new claim.
-7. Every outline caveat and attribution is traceable to a sentence; every prose number is on a chart or on the exempt list, exactly as the chart labels it.
+7. Every outline caveat and attribution is traceable to a sentence; every prose number is on a chart or on the exempt list, rounded the same way as the chart label.
 8. Every plain-words phrase for a measure keeps its threshold, category, denominator and window (rule 14).
 9. Every sentence of background or yardstick traces to the package data or an opened, linked source (rule 12); the method section is about 150 words or fewer.
+10. Reader-facing numbers, in prose and chart labels, are rounded the way a person says them (except where extra precision keeps the claim true or a claim check requires it), with exact values in the data and method; no sentence talks about the argument instead of stating it (rule 15).
