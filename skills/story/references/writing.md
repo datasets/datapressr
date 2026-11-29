@@ -145,29 +145,27 @@ A reader hears "250,000", not "249,740". In prose and in chart labels, round to 
 
 > **After.** Night trips had already fallen from about 41,000 to 23,000 by 2020; the later fall, to 19,000, was about a quarter the size.
 
-## 16. Hook the reader with a question, then give context before the answer
+## 16. Hook the reader with a question title, and give a reason to care in the opening
 
-Readers scan the title, the headings and the charts, and the title carries most of the verdict. A title may be the question the story answers ("Has the AI boom widened America's trade gap?"), framed big and plain rather than as the research question; a title that states a flat or negative finding ("AI hasn't changed which industries drive growth") reads as "who cares?". Chart 1 and the opening summary still answer it within 80 words (rule 1). Before the answer, give the reader a reason to care: one concrete scene or familiar comparison ("Milan now needs as much cooling as Crete did in the 1980s"), and what they might have expected, so the finding lands as news. Source: owner blind-pair review, Factory `raw/writing-feedback.md`, 2026-11-29.
+Readers scan the title, the headings and the charts, and the title carries most of the verdict. The post title (only the title: section headings stay claims, rule 4) may be the question the story answers, framed big and plain rather than as the research question: "Has the AI boom widened America's current-account deficit?". A title that states a flat or negative finding ("AI hasn't changed which industries drive growth") reads as "who cares?". Chart 1 shows the answer to the title's question. The opening summary still starts with what changed (rule 1) and stays within 80 words, but alongside or right after that first sentence it says why the reader should care: what they might have expected, or a concrete comparison they can picture ("Milan now needs as much cooling as Crete did in the 1980s"), so the finding lands as news. Source: owner blind-pair review, Factory `raw/writing-feedback.md`, 2026-11-29.
 
-**Check:** Would a friend open this from the title alone? Does the opening say why the reader might expect otherwise before giving the finding? Is the comparison something the reader can picture (a place, a person, a familiar year)?
+**Check:** Would a friend open this from the title alone? Does the opening summary say why the finding matters or surprises? Is the comparison something the reader can picture (a place, a person, a familiar year)?
 
-> **Before.** ## Weekday morning cycling counts rose 118.4% between 2015 and 2025 across 64 counter sites
-> Weekday morning trips rose from 18,950 to 41,280.
+> **Before.** Title: Weekday morning bike trips rose 118.4% between 2015 and 2025 at 64 counter sites
+> Opening: Weekday morning trips before 9 am rose from 18,950 in 2015 to 41,280 in 2025, while weekend trips rose 12.7%.
 
-> **After.** ## Has the city become a cycling city?
-> On weekday mornings, it has. The roadside counters log more than twice as many trips before 9 am as ten years ago, even though the city's population barely grew.
-
-(The population comparison only if it is in the outline and the data.)
+> **After.** Title: Has the city taken to cycling?
+> Opening: On weekday mornings, it has: the roadside counters log more than twice as many trips before 9 am as ten years ago. Weekends barely changed, so this is a commuting shift, not a leisure boom.
 
 ## 17. Cut detail the reader doesn't need to follow the point
 
-Base periods, exact date spans, sample sizes and averaging rules ("against the 1981–2010 average", "every day from 1 January to 24 September", "the average of 45 cities") belong in chart subtitles and "How this was made", not in titles, headings or the opening. Say what a person would say: "the lowest in 50 years", "so far this year", "in big US cities". Rule 14 still holds: the plain phrase must keep the measure's meaning.
+Base periods, exact date spans, sample sizes and averaging rules ("against the 1981–2010 average", "every day from 1 January to 24 September", "the average of 45 cities") move from titles, headings and the opening to chart subtitles and "How this was made", unless the claim's meaning needs them there. Say what a person would say, keeping the window: "so far this year", "in big US cities". Rule 14 still holds: the plain phrase must keep the measure's meaning, so "below the 1981–2010 average" does not become "lowest in 50 years".
 
-**Check:** Does any title, heading or opening sentence carry a base period, date span or sample definition? Could it be said more simply without changing what it means?
+**Check:** Does any title, heading or opening sentence carry a base period, date span or sample definition that the claim doesn't need there? Does the plainer phrase keep the window and the measure?
 
-> **Before.** Weekday morning trips across all 64 counters, measured every weekday from 6 January to 19 December against the 2015–2019 average, were the highest on record.
+> **Before.** Weekday morning trips across all 64 counters, measured every weekday from 6 January to 19 December, were the highest since counting began in 2015.
 
-> **After.** Weekday morning trips were the highest on record this year. (The counters, dates and baseline go in the chart subtitle and "How this was made".)
+> **After.** Weekday morning trips so far this year are the highest since counting began in 2015. (The counters and the exact dates go in the chart subtitle and "How this was made".)
 
 ## Before handing off
 
@@ -183,4 +181,4 @@ Run these on the finished prose, together with the claim checks in `editorial-re
 8. Every plain-words phrase for a measure keeps its threshold, category, denominator and window (rule 14).
 9. Every sentence of background or yardstick traces to the package data or an opened, linked source (rule 12); the method section is about 150 words or fewer.
 10. Reader-facing numbers, in prose and chart labels, are rounded the way a person says them (except where extra precision keeps the claim true or a claim check requires it), with exact values in the data and method; no sentence talks about the argument instead of stating it (rule 15).
-11. The title would make a friend open it, a question is fine; the opening gives context and a reason to care before the finding; titles, headings and the opening carry no base periods, date spans or sample definitions (rules 16 and 17).
+11. The title would make a friend open it (a question is fine); the opening summary says why the finding matters or surprises; titles, headings and the opening carry no base period, date span or sample definition unless the claim needs it (rules 16 and 17).
