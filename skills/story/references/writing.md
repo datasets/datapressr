@@ -137,13 +137,13 @@ Translating a technical measure into everyday words is where fresh prose loses a
 
 ## 15. Round numbers the way a person says them, and say the point plainly
 
-A reader hears "250,000", not "249,740". In prose and in chart labels, round to the precision a person would say aloud, usually two significant figures (250,000; 47,000; 8,000; 13%), and keep the exact values in the data, tables and "How this was made". Round from full precision, once (`charting.md`). Keep more digits only where the point depends on them (a record broken by a hundredth, a threshold like 2.1) or a claim check requires them. Then cut scaffolding that announces a point instead of making it: "Both halves are real, but they answer different questions", "It's worth noting", "The story here is". Say the point itself. Source: owner feedback, Factory `raw/writing-feedback.md`, 2026-11-29.
+A reader hears "250,000", not "249,740". In prose and in chart labels, round to the precision a person would say aloud, usually two significant figures (250,000; 47,000; 8,000; 13%), and keep the exact values in the data, tables and "How this was made". Calculate changes, ratios and claim checks from full-precision data and round only the displayed result, once (`charting.md`). Keep more digits where the point depends on them (a record broken by a hundredth, a threshold like 2.1, a ranking) or a claim check requires them. Then cut scaffolding that announces a point instead of making it: "Both halves are real, but they answer different questions", "It's worth noting", "The story here is". Say the point itself. Source: owner feedback, Factory `raw/writing-feedback.md`, 2026-11-29.
 
-**Check:** Does any reader-facing number carry more digits than a person would say? Does any sentence talk about the argument instead of stating it?
+**Check:** Does any reader-facing number carry more digits than a person would say, other than where the extra precision keeps the claim true or a claim check requires it? Does any sentence talk about the argument instead of stating it?
 
 > **Before.** The fall in night trips from 41,280 to 23,140 (2015 to 2020) is about four times the later fall from 23,140 to 18,950. Both halves are real, but they answer different questions.
 
-> **After.** Night trips had already fallen from about 41,000 to 23,000 by 2020; the later fall, to 19,000, was a quarter the size.
+> **After.** Night trips had already fallen from about 41,000 to 23,000 by 2020; the later fall, to 19,000, was about a quarter the size.
 
 ## Before handing off
 
@@ -158,4 +158,4 @@ Run these on the finished prose, together with the claim checks in `editorial-re
 7. Every outline caveat and attribution is traceable to a sentence; every prose number is on a chart or on the exempt list, rounded the same way as the chart label.
 8. Every plain-words phrase for a measure keeps its threshold, category, denominator and window (rule 14).
 9. Every sentence of background or yardstick traces to the package data or an opened, linked source (rule 12); the method section is about 150 words or fewer.
-10. Reader-facing numbers, in prose and chart labels, are rounded the way a person says them, with exact values in the data and method; no sentence talks about the argument instead of stating it (rule 15).
+10. Reader-facing numbers, in prose and chart labels, are rounded the way a person says them (except where extra precision keeps the claim true or a claim check requires it), with exact values in the data and method; no sentence talks about the argument instead of stating it (rule 15).
