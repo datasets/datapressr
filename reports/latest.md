@@ -1,12 +1,14 @@
-# Commons dataset check, 2026-11-30
+# Commons dataset check, 2026-12-01
 
 Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md (stock level).
 
-215 repos: 2 fail, 124 warn, 60 pass, 29 skipped (no datapackage.json).
+215 repos: 4 fail, 122 warn, 60 pass, 29 skipped (no datapackage.json).
 
 | Dataset | Status | Upkeep | Errors | First finding |
 |---|---|---|---|---|
-| [eu-emissions-trading-system](https://github.com/datasets/eu-emissions-trading-system) | fail | living (inferred), monthly | 1 | refresh job failing: last push run failure on 2026-11-28 |
+| [eu-emissions-trading-system](https://github.com/datasets/eu-emissions-trading-system) | fail | living (inferred), monthly | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
+| [euribor](https://github.com/datasets/euribor) | fail | living (inferred), monthly | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
+| [exchange-rates](https://github.com/datasets/exchange-rates) | fail | living (inferred), daily | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
 | [publicbodies](https://github.com/datasets/publicbodies) | fail | living (inferred), weekly | 1 | refresh job failing: last schedule run failure on 2026-11-29 |
 | [airport-codes](https://github.com/datasets/airport-codes) | warn | living (inferred), daily | 0 | resource "airport-codes" has a field that looks like an identifying column but no `schema.primaryKey` is set |
 | [bond-yields-gov-long-term](https://github.com/datasets/bond-yields-gov-long-term) | warn | living (inferred), monthly | 0 | us-treasury-10y-yields:1: CR line endings (house format is LF) |
@@ -44,8 +46,6 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [eeg-eye-state](https://github.com/datasets/eeg-eye-state) | warn | frozen (inferred) | 0 | `description` is missing |
 | [emojis](https://github.com/datasets/emojis) | warn | living (inferred), daily | 0 | `description` is missing |
 | [employment-us](https://github.com/datasets/employment-us) | warn | frozen | 0 | `description` is missing |
-| [euribor](https://github.com/datasets/euribor) | warn | living (inferred), monthly | 0 | no `sources` entry with an http(s) `path`: a clear primary source is required (standard rule 4) |
-| [exchange-rates](https://github.com/datasets/exchange-rates) | warn | living (inferred), daily | 0 | `description` is missing |
 | [exchange-rates-usd](https://github.com/datasets/exchange-rates-usd) | warn | frozen (inferred) | 0 | no `upkeep`: declare `{"mode": "frozen", "snapshot": "YYYY-MM-DD"}` or `{"mode": "living", "refresh": "<cadence>", "workflow": "<file>"}` (standard rule 6) |
 | [expenditure-on-research-and-development](https://github.com/datasets/expenditure-on-research-and-development) | warn | frozen (inferred) | 0 | `description` is missing |
 | [fertility](https://github.com/datasets/fertility) | warn | frozen (inferred) | 0 | `description` is missing |
@@ -83,14 +83,14 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [interest-rates-gb](https://github.com/datasets/interest-rates-gb) | warn | living, monthly | 0 | `description` is missing |
 | [investor-flow-of-funds-us](https://github.com/datasets/investor-flow-of-funds-us) | warn | frozen | 0 | `description` is missing |
 | [ISO-Container-Codes](https://github.com/datasets/ISO-Container-Codes) | warn | frozen (inferred) | 0 | iso-container-codes:1: CR line endings (house format is LF) |
-| [land-matrix](https://github.com/datasets/land-matrix) | warn | living (inferred), monthly | 0 | 2 data value(s) don't match the schema; first: land-deals:100: quote character inside an unquoted field (not RFC 4180) |
+| [land-matrix](https://github.com/datasets/land-matrix) | warn | living (inferred), monthly | 0 | 2 data value(s) don't match the schema; first: land-deals:102: quote character inside an unquoted field (not RFC 4180) |
 | [language-codes](https://github.com/datasets/language-codes) | warn | living (inferred), weekly | 0 | ietf-language-tags:930: no trailing newline (house format ends with LF) |
 | [lme-large-marine-ecosystems](https://github.com/datasets/lme-large-marine-ecosystems) | warn | frozen (inferred) | 0 | no `sources` entry with an http(s) `path`: a clear primary source is required (standard rule 4) |
 | [london-air-quality](https://github.com/datasets/london-air-quality) | warn | frozen (inferred) | 0 | `description` is missing |
 | [london-crime](https://github.com/datasets/london-crime) | warn | frozen (inferred) | 0 | `description` is missing |
 | [london-gva](https://github.com/datasets/london-gva) | warn | frozen | 0 | `description` is missing |
 | [london-life-expectancy](https://github.com/datasets/london-life-expectancy) | warn | frozen | 0 | `description` is missing |
-| [london-median-housing-affordability](https://github.com/datasets/london-median-housing-affordability) | warn | living, annual | 0 | `description` is missing |
+| [london-median-housing-affordability](https://github.com/datasets/london-median-housing-affordability) | warn | living (inferred), monthly | 0 | `description` is missing |
 | [london-population](https://github.com/datasets/london-population) | warn | frozen | 0 | `description` is missing |
 | [london-transport](https://github.com/datasets/london-transport) | warn | living, monthly | 0 | london-public-transport:1: CR line endings (house format is LF) |
 | [london-underground-report](https://github.com/datasets/london-underground-report) | warn | frozen | 0 | key-trends:1: CR line endings (house format is LF) |
@@ -98,7 +98,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [lymph](https://github.com/datasets/lymph) | warn | frozen (inferred) | 0 | `description` is missing |
 | [media-types](https://github.com/datasets/media-types) | warn | living (inferred), weekly | 0 | no `upkeep`: declare `{"mode": "frozen", "snapshot": "YYYY-MM-DD"}` or `{"mode": "living", "refresh": "<cadence>", "workflow": "<file>"}` (standard rule 6) |
 | [membership-to-copyright-treaties](https://github.com/datasets/membership-to-copyright-treaties) | warn | living, annual | 0 | `description` is missing |
-| [nasdaq-listings](https://github.com/datasets/nasdaq-listings) | warn | living (inferred), monthly | 0 | nasdaq-listed:3100: Security Name has leading/trailing whitespace: "MDB Capital Holdings, LLC - Class A common " |
+| [nasdaq-listings](https://github.com/datasets/nasdaq-listings) | warn | living (inferred), monthly | 0 | nasdaq-listed:3099: Security Name has leading/trailing whitespace: "MDB Capital Holdings, LLC - Class A common " |
 | [natural-gas](https://github.com/datasets/natural-gas) | warn | living (inferred), daily | 0 | monthly-processed:1: CR line endings (house format is LF) |
 | [nyse-other-listings](https://github.com/datasets/nyse-other-listings) | warn | living (inferred), daily | 0 | nyse-listed:3: Company Name has leading/trailing whitespace: "Alcoa Corporation Common Stock " |
 | [oil-prices](https://github.com/datasets/oil-prices) | warn | living (inferred), daily | 0 | brent-daily:1: CR line endings (house format is LF) |
@@ -114,7 +114,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [primary-tumor](https://github.com/datasets/primary-tumor) | warn | frozen | 0 | `description` is missing |
 | [race-and-ethnicity-codes-us](https://github.com/datasets/race-and-ethnicity-codes-us) | warn | frozen (inferred) | 0 | `name` "us-race-and-ethnicity-codes" differs from the repo name "race-and-ethnicity-codes-us" |
 | [s-and-p-500](https://github.com/datasets/s-and-p-500) | warn | living (inferred), monthly | 0 | no `upkeep`: declare `{"mode": "frozen", "snapshot": "YYYY-MM-DD"}` or `{"mode": "living", "refresh": "<cadence>", "workflow": "<file>"}` (standard rule 6) |
-| [s-and-p-500-companies-financials](https://github.com/datasets/s-and-p-500-companies-financials) | warn | living (inferred), daily | 0 | scatter-data:1: CR line endings (house format is LF) |
+| [s-and-p-500-companies-financials](https://github.com/datasets/s-and-p-500-companies-financials) | warn | living (inferred), weekly | 0 | scatter-data:1: CR line endings (house format is LF) |
 | [sea-level-rise](https://github.com/datasets/sea-level-rise) | warn | frozen | 0 | 2 data value(s) don't match the schema; first: csiro_alt_seas_inc:2: GMSL (smoothed) = "#N/A" is not a number |
 | [seismic-bumps](https://github.com/datasets/seismic-bumps) | warn | frozen | 0 | `description` is missing |
 | [smdg-master-terminal-facilities-list](https://github.com/datasets/smdg-master-terminal-facilities-list) | warn | living, quarterly | 0 | smdg-master-terminal-facilities-list:248: Terminal Website has leading/trailing whitespace: "https://www.impalaterminals.com/our-global-network/latin-america/co |
@@ -126,7 +126,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [un-locode](https://github.com/datasets/un-locode) | warn | frozen (inferred) | 0 | country-codes:90: CountryName has leading/trailing whitespace: "Hong Kong " |
 | [unece-package-codes](https://github.com/datasets/unece-package-codes) | warn | frozen (inferred) | 0 | data:12: Description has leading/trailing whitespace: "A type of plastic bag, typically used to wrap promotional pieces, publications, product samples, and/or c |
 | [unece-units-of-measure](https://github.com/datasets/unece-units-of-measure) | warn | frozen | 0 | `description` is missing |
-| [us-market-returns](https://github.com/datasets/us-market-returns) | warn | living (inferred), monthly | 0 | licence "other-at" is not on the open allowlist (CC0-1.0, PDDL-1.0, CC-BY-4.0, CC-BY-3.0, ODC-BY-1.0, ODbL-1.0, CC-BY-SA-4.0, OGL-UK-3.0, US-PD, other-pd); an u |
+| [us-market-returns](https://github.com/datasets/us-market-returns) | warn | living (inferred), monthly | 0 | licence "other" is not on the open allowlist (CC0-1.0, PDDL-1.0, CC-BY-4.0, CC-BY-3.0, ODC-BY-1.0, ODbL-1.0, CC-BY-SA-4.0, OGL-UK-3.0, US-PD, other-pd); an uncl |
 | [usa-education-budget-analysis](https://github.com/datasets/usa-education-budget-analysis) | warn | living (inferred), monthly | 0 | `description` is missing |
 | [world-cities](https://github.com/datasets/world-cities) | warn | living (inferred), monthly | 0 | no `upkeep`: declare `{"mode": "frozen", "snapshot": "YYYY-MM-DD"}` or `{"mode": "living", "refresh": "<cadence>", "workflow": "<file>"}` (standard rule 6) |
 | [world-religion-projections](https://github.com/datasets/world-religion-projections) | warn | frozen (inferred) | 0 | 36 data value(s) don't match the schema; first: by_number_of_population:2: Unaffiliated = "   1131150000" is not an integer |
