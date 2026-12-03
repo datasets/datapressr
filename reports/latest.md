@@ -1,4 +1,4 @@
-# Commons dataset check, 2026-12-01
+# Commons dataset check, 2026-12-03
 
 Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md (stock level).
 
@@ -8,7 +8,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 |---|---|---|---|---|
 | [eu-emissions-trading-system](https://github.com/datasets/eu-emissions-trading-system) | fail | living (inferred), monthly | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
 | [euribor](https://github.com/datasets/euribor) | fail | living (inferred), monthly | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
-| [exchange-rates](https://github.com/datasets/exchange-rates) | fail | living (inferred), daily | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
+| [exchange-rates](https://github.com/datasets/exchange-rates) | fail | living (inferred), daily | 1 | refresh job failing: last schedule run failure on 2026-12-02 |
 | [publicbodies](https://github.com/datasets/publicbodies) | fail | living (inferred), weekly | 1 | refresh job failing: last schedule run failure on 2026-11-29 |
 | [airport-codes](https://github.com/datasets/airport-codes) | warn | living (inferred), daily | 0 | resource "airport-codes" has a field that looks like an identifying column but no `schema.primaryKey` is set |
 | [bond-yields-gov-long-term](https://github.com/datasets/bond-yields-gov-long-term) | warn | living (inferred), monthly | 0 | us-treasury-10y-yields:1: CR line endings (house format is LF) |
