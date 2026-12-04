@@ -40,9 +40,12 @@ const document = window.document;
 // against light orange). context and accent2 share a lightness: label both.
 // contextFaint (1.9:1) is the one exception, for unnamed background series only: give
 // those marks `ariaLabel: "faint context"` and say so in the chart plan.
+// red (5.2:1) means cost, loss, shortfall or a breached limit, the same thing in every
+// chart of the piece; it is not a generic highlight. House style: references/chart-style.md.
 export const C = {
   accent: "#1d4ed8", accentText: "#1d4ed8",
   accent2: "#ec6a0c", accent2Text: "#c2410c",
+  red: "#c8381f", redText: "#c8381f", // cost, loss, shortfall, breached threshold
   context: "#8b929d", // grey marks: other series, earlier years
   contextFaint: "#b6bcc6", // unnamed background series only, with ariaLabel "faint context"
   contextDark: "#6b7280", // the grey series you still name

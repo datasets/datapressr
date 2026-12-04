@@ -26,11 +26,11 @@ function templatePalette() {
 
 test("palette: every mark colour is at least 3:1 on the background; contextFaint is the only exception", () => {
   const C = templatePalette();
-  for (const k of ["accent", "accent2", "context", "contextDark", "ink"]) {
+  for (const k of ["accent", "accent2", "red", "context", "contextDark", "ink"]) {
     assert.ok(contrastRatio(C[k], C.bg) >= 3, `${k} ${C[k]} is ${contrastRatio(C[k], C.bg).toFixed(2)}:1`);
   }
   assert.ok(contrastRatio(C.contextFaint, C.bg) < 3, "contextFaint is the declared faint-context exception");
-  for (const k of ["accentText", "accent2Text", "muted", "faint"]) {
+  for (const k of ["accentText", "accent2Text", "redText", "muted", "faint"]) {
     assert.ok(contrastRatio(C[k], C.bg) >= 4.5, `${k} text ${C[k]} is ${contrastRatio(C[k], C.bg).toFixed(2)}:1`);
   }
 });

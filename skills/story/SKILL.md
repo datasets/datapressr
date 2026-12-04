@@ -12,6 +12,7 @@ This skill is the **workflow**. The craft travels with it in `references/` — r
 - [`references/writing.md`](references/writing.md) — sentence and structure rules for the prose (step 4): open on the change, one or two numbers per sentence, definitions inline, claim headings, linked paragraphs, chart lead-ins, one plain caveat, yardsticks, a reader-facing close.
 - [`references/scope-review.md`](references/scope-review.md) — the light, fresh-context fidelity-and-scope review after the draft (step 4): each measure's exact wording once, claim scope checked, at most 8 must-fix items.
 - [`references/charting.md`](references/charting.md) — how charts are made (Observable Plot → static SVG at build time), with [`references/make-charts-template.mjs`](references/make-charts-template.mjs) to start from.
+- [`references/chart-style.md`](references/chart-style.md) — DataHub's chart colour house style: one family, two modes (dataset pages black, blog and story charts blue focus accent; red only for cost or a breached limit; everything else grey).
 
 Proven on three stories: Keeling Curve (one time series), Planetary Boundaries (multi-indicator scoreboard) and "WTI Went Negative. Brent Didn't." (two resources compared at one moment — the first story written with the skill, in draft, with an independent outline review).
 
