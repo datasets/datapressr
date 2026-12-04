@@ -1,14 +1,13 @@
-# Commons dataset check, 2026-12-03
+# Commons dataset check, 2026-12-04
 
 Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md (stock level).
 
-215 repos: 4 fail, 122 warn, 60 pass, 29 skipped (no datapackage.json).
+215 repos: 3 fail, 123 warn, 60 pass, 29 skipped (no datapackage.json).
 
 | Dataset | Status | Upkeep | Errors | First finding |
 |---|---|---|---|---|
 | [eu-emissions-trading-system](https://github.com/datasets/eu-emissions-trading-system) | fail | living (inferred), monthly | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
 | [euribor](https://github.com/datasets/euribor) | fail | living (inferred), monthly | 1 | refresh job failing: last schedule run failure on 2026-12-01 |
-| [exchange-rates](https://github.com/datasets/exchange-rates) | fail | living (inferred), daily | 1 | refresh job failing: last schedule run failure on 2026-12-02 |
 | [publicbodies](https://github.com/datasets/publicbodies) | fail | living (inferred), weekly | 1 | refresh job failing: last schedule run failure on 2026-11-29 |
 | [airport-codes](https://github.com/datasets/airport-codes) | warn | living (inferred), daily | 0 | resource "airport-codes" has a field that looks like an identifying column but no `schema.primaryKey` is set |
 | [bond-yields-gov-long-term](https://github.com/datasets/bond-yields-gov-long-term) | warn | living (inferred), monthly | 0 | us-treasury-10y-yields:1: CR line endings (house format is LF) |
@@ -46,6 +45,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [eeg-eye-state](https://github.com/datasets/eeg-eye-state) | warn | frozen (inferred) | 0 | `description` is missing |
 | [emojis](https://github.com/datasets/emojis) | warn | living (inferred), daily | 0 | `description` is missing |
 | [employment-us](https://github.com/datasets/employment-us) | warn | frozen | 0 | `description` is missing |
+| [exchange-rates](https://github.com/datasets/exchange-rates) | warn | living (inferred), daily | 0 | `description` is missing |
 | [exchange-rates-usd](https://github.com/datasets/exchange-rates-usd) | warn | frozen (inferred) | 0 | no `upkeep`: declare `{"mode": "frozen", "snapshot": "YYYY-MM-DD"}` or `{"mode": "living", "refresh": "<cadence>", "workflow": "<file>"}` (standard rule 6) |
 | [expenditure-on-research-and-development](https://github.com/datasets/expenditure-on-research-and-development) | warn | frozen (inferred) | 0 | `description` is missing |
 | [fertility](https://github.com/datasets/fertility) | warn | frozen (inferred) | 0 | `description` is missing |
