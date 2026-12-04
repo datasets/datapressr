@@ -106,6 +106,8 @@ Use this path for a finished story package in the blog layout (a folder with `RE
    dh publish <dir> -p blog -n <slug> -t "<title>" -d "<description>"
    ```
 
+   Before publishing, check the README frontmatter has `dataset:` naming every DataHub dataset the story draws on (e.g. `dataset: core/nuclear-warheads`); it renders the "Data behind this post" card. After publishing, check the card shows on the live page.
+
    `dh` ignores the front matter `title` and `description`, so always pass `-t` and `-d`. Copy them from the front matter.
 4. **Caveats.** Title and description are fixed at the first publish; after that, change them in the DataHub dashboard. Publishing is an upsert: files are added or overwritten, and a deleted or renamed file stays online. Check `https://datahub.io/blog/<slug>` in a browser: every chart loads on desktop and phone, and there is no "Error parsing MDX".
 
