@@ -64,6 +64,8 @@ Two numerical checks matter for adaptation. ONS uses April CPI **2.4%**, where t
 
 `bostock-example` is a visual-explanation transcript with practitioner examples, **not** a systematic NYT graphics survey. The original brief's correction is preserved. Static montage and later screenshot assets load, but the projection demonstration's historical iframe shows a failure icon; its interactive effect remains unresolved. An original line-chart guide can borrow the argumentative sequence “problem, plausible alternative, consequence, useful fix” without recreating obsolete code or claiming to have tested the old interaction. The text discusses both audience context and purpose; later NYT examples do not change the primary category. [B1]–[B3]
 
+`cb-iea-electrification` (added 5 December 2026, post-freeze, not in the registry) is an in-depth Carbon Brief article on the IEA World Energy Outlook 2026, logged at Rufus's request as the longer-form example, with Simon Evans's companion thread as the short version that he rates even better. The article's craft is one new lens (useful versus primary energy), explicit scenario comparisons, and counter-evidence built into the body (flat solar, price reversal, overshoot, accounting debate). **The thread could not be fetched** (Thread Reader gave only its landing page, xcancel returned 451, Nitter was a notice page), so everything about it is unverified and the thread-beats-article lesson is Rufus's judgement awaiting confirmation. Charts were taken from captions only; WEO figures were not checked against the IEA tables. [E1] [E2]
+
 ## Factory and scoring handoff
 
 Handoff identity: task `.9.3`, catalogue revision `exemplars-2026-10-17-v1`, source IDs above, owner brief commit and partition path recorded at the start of this note. The coordinator must attach the final accepted commit/blob identities to `factory-but.1.1`; cross-repository gating is manual. This note is research evidence, not publication permission, a new selection queue or a claim that the research task has passed independent acceptance. `factory-31x` retains publishing-slate selection. No Factory files/tasks were mutated.
@@ -121,3 +123,5 @@ Bracket IDs in the CSV resolve here. All were checked on the retrieval date abov
 [B1]: https://bost.ocks.org/mike/example/
 [B2]: https://bost.ocks.org/mike/example/montage.png
 [B3]: https://bl.ocks.org/mbostock/raw/3795544/be9b41dab7ed59b4a150e6364cd5d9f0252c9738
+[E1]: https://www.carbonbrief.org/iea-largest-energy-shock-in-history-is-turbocharging-electrification
+[E2]: https://x.com/DrSimEvans/status/2128888026579492947
