@@ -1,8 +1,8 @@
-# Commons dataset check, 2026-12-04
+# Commons dataset check, 2026-12-05
 
 Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md (stock level).
 
-215 repos: 3 fail, 123 warn, 60 pass, 29 skipped (no datapackage.json).
+224 repos: 3 fail, 127 warn, 65 pass, 29 skipped (no datapackage.json).
 
 | Dataset | Status | Upkeep | Errors | First finding |
 |---|---|---|---|---|
@@ -71,6 +71,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [harmonized-system](https://github.com/datasets/harmonized-system) | warn | frozen (inferred) | 0 | 1 data value(s) don't match the schema; first: sections: file starts with a UTF-8 BOM (house format is UTF-8 without BOM) |
 | [hepatitis](https://github.com/datasets/hepatitis) | warn | frozen (inferred) | 0 | `description` is missing |
 | [historical-adoption-of-technology](https://github.com/datasets/historical-adoption-of-technology) | warn | frozen (inferred) | 0 | `description` is missing |
+| [homicide-rates](https://github.com/datasets/homicide-rates) | warn | living, annual | 0 | licence "United Nations Terms of Use (UNODC Legal Notice)" is not on the open allowlist (CC0-1.0, PDDL-1.0, CC-BY-4.0, CC-BY-3.0, ODC-BY-1.0, ODbL-1.0, CC-BY-SA |
 | [house-prices-fr](https://github.com/datasets/house-prices-fr) | warn | frozen | 0 | README.md has no `## What stands out` section (one striking fact, with its number) |
 | [house-prices-global](https://github.com/datasets/house-prices-global) | warn | living, quarterly | 0 | nominal-index:1: CR line endings (house format is LF) |
 | [house-prices-uk](https://github.com/datasets/house-prices-uk) | warn | living, quarterly | 0 | `description` is missing |
@@ -78,6 +79,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [household-income-us-historical](https://github.com/datasets/household-income-us-historical) | warn | frozen (inferred) | 0 | 6 data value(s) don't match the schema; first: household-income-us-historical:3: Year = "2017 (40)" is not a 4-digit year |
 | [ICC-Incoterms](https://github.com/datasets/ICC-Incoterms) | warn | frozen (inferred) | 0 | `name` "icc-incoterms" differs from the repo name "ICC-Incoterms" |
 | [imf-weo](https://github.com/datasets/imf-weo) | warn | frozen (inferred) | 0 | `description` is missing |
+| [imf-world-economic-outlook](https://github.com/datasets/imf-world-economic-outlook) | warn | living, annual | 0 | licence "IMF-Copyright-and-Usage" is not on the open allowlist (CC0-1.0, PDDL-1.0, CC-BY-4.0, CC-BY-3.0, ODC-BY-1.0, ODbL-1.0, CC-BY-SA-4.0, OGL-UK-3.0, US-PD,  |
 | [IMO-IMDG-Codes](https://github.com/datasets/IMO-IMDG-Codes) | warn | frozen (inferred) | 0 | 2 data value(s) don't match the schema; first: data:6: division = " 1.5" is not a number |
 | [inflation](https://github.com/datasets/inflation) | warn | living, quarterly | 0 | `description` is missing |
 | [interest-rates-gb](https://github.com/datasets/interest-rates-gb) | warn | living, monthly | 0 | `description` is missing |
@@ -98,9 +100,11 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [lymph](https://github.com/datasets/lymph) | warn | frozen (inferred) | 0 | `description` is missing |
 | [media-types](https://github.com/datasets/media-types) | warn | living (inferred), weekly | 0 | no `upkeep`: declare `{"mode": "frozen", "snapshot": "YYYY-MM-DD"}` or `{"mode": "living", "refresh": "<cadence>", "workflow": "<file>"}` (standard rule 6) |
 | [membership-to-copyright-treaties](https://github.com/datasets/membership-to-copyright-treaties) | warn | living, annual | 0 | `description` is missing |
+| [military-expenditure](https://github.com/datasets/military-expenditure) | warn | living, annual | 0 | licence "SIPRI Terms and conditions" is not on the open allowlist (CC0-1.0, PDDL-1.0, CC-BY-4.0, CC-BY-3.0, ODC-BY-1.0, ODbL-1.0, CC-BY-SA-4.0, OGL-UK-3.0, US-P |
 | [nasdaq-listings](https://github.com/datasets/nasdaq-listings) | warn | living (inferred), monthly | 0 | nasdaq-listed:3099: Security Name has leading/trailing whitespace: "MDB Capital Holdings, LLC - Class A common " |
 | [natural-gas](https://github.com/datasets/natural-gas) | warn | living (inferred), daily | 0 | monthly-processed:1: CR line endings (house format is LF) |
 | [nyse-other-listings](https://github.com/datasets/nyse-other-listings) | warn | living (inferred), daily | 0 | nyse-listed:3: Company Name has leading/trailing whitespace: "Alcoa Corporation Common Stock " |
+| [obesity-tobacco-alcohol-by-country](https://github.com/datasets/obesity-tobacco-alcohol-by-country) | warn | living, annual | 0 | licence "WHO-Data-Terms" is not on the open allowlist (CC0-1.0, PDDL-1.0, CC-BY-4.0, CC-BY-3.0, ODC-BY-1.0, ODbL-1.0, CC-BY-SA-4.0, OGL-UK-3.0, US-PD, other-pd) |
 | [oil-prices](https://github.com/datasets/oil-prices) | warn | living (inferred), daily | 0 | brent-daily:1: CR line endings (house format is LF) |
 | [openml-datasets](https://github.com/datasets/openml-datasets) | warn | frozen (inferred) | 0 | resource "abalone" has no `schema.fields` — column types aren't declared |
 | [pharmaceutical-drug-spending](https://github.com/datasets/pharmaceutical-drug-spending) | warn | living (inferred), quarterly | 0 | data:1: CR line endings (house format is LF) |
@@ -132,6 +136,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [world-religion-projections](https://github.com/datasets/world-religion-projections) | warn | frozen (inferred) | 0 | 36 data value(s) don't match the schema; first: by_number_of_population:2: Unaffiliated = "   1131150000" is not an integer |
 | [world-wealth-and-income-database](https://github.com/datasets/world-wealth-and-income-database) | warn | frozen (inferred) | 0 | `description` is missing |
 | [zopa](https://github.com/datasets/zopa) | warn | frozen | 0 | `description` is missing |
+| [access-to-electricity](https://github.com/datasets/access-to-electricity) | pass | living, annual | 0 |  |
 | [ai-notable-models](https://github.com/datasets/ai-notable-models) | pass | living, weekly | 0 |  |
 | [air-travel](https://github.com/datasets/air-travel) | pass | living, annual | 0 |  |
 | [antarctic-ozone-hole](https://github.com/datasets/antarctic-ozone-hole) | pass | living, annual | 0 |  |
@@ -156,7 +161,9 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [house-prices-ireland](https://github.com/datasets/house-prices-ireland) | pass | living, monthly | 0 |  |
 | [human-development-index](https://github.com/datasets/human-development-index) | pass | living, annual | 0 |  |
 | [international-migrant-stock](https://github.com/datasets/international-migrant-stock) | pass | frozen | 0 |  |
+| [internet-users-by-country](https://github.com/datasets/internet-users-by-country) | pass | living, annual | 0 |  |
 | [medicare-part-d-drug-spending](https://github.com/datasets/medicare-part-d-drug-spending) | pass | living, annual | 0 |  |
+| [nuclear-warheads](https://github.com/datasets/nuclear-warheads) | pass | living, annual | 0 |  |
 | [oecd-average-wages](https://github.com/datasets/oecd-average-wages) | pass | frozen | 0 |  |
 | [oecd-ghg-emissions](https://github.com/datasets/oecd-ghg-emissions) | pass | frozen | 0 |  |
 | [oecd-government-debt](https://github.com/datasets/oecd-government-debt) | pass | frozen | 0 |  |
@@ -174,6 +181,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [streaming-subscribers](https://github.com/datasets/streaming-subscribers) | pass | living, quarterly | 0 |  |
 | [tesla-deliveries](https://github.com/datasets/tesla-deliveries) | pass | living, quarterly | 0 |  |
 | [uk-poverty-hbai](https://github.com/datasets/uk-poverty-hbai) | pass | frozen | 0 |  |
+| [unemployment-by-country](https://github.com/datasets/unemployment-by-country) | pass | living, annual | 0 |  |
 | [unicode-characters](https://github.com/datasets/unicode-characters) | pass | living, monthly | 0 |  |
 | [us-air-fares](https://github.com/datasets/us-air-fares) | pass | frozen | 0 |  |
 | [us-airport-checkpoint-numbers](https://github.com/datasets/us-airport-checkpoint-numbers) | pass | living, weekly | 0 |  |
@@ -191,6 +199,7 @@ Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard
 | [us-weather-deaths](https://github.com/datasets/us-weather-deaths) | pass | frozen | 0 |  |
 | [water-risk-by-country](https://github.com/datasets/water-risk-by-country) | pass | frozen | 0 |  |
 | [wikipedia-most-read-2026](https://github.com/datasets/wikipedia-most-read-2026) | pass | frozen | 0 |  |
+| [world-energy-by-country](https://github.com/datasets/world-energy-by-country) | pass | living, annual | 0 |  |
 | [world-population-prospects](https://github.com/datasets/world-population-prospects) | pass | frozen | 0 |  |
 | [ai](https://github.com/datasets/ai) | skip | - | 0 | no datapackage.json (catalog, tooling or not a dataset yet) |
 | [carbon-capture-cant-solve-climate-change](https://github.com/datasets/carbon-capture-cant-solve-climate-change) | skip | - | 0 | no datapackage.json (catalog, tooling or not a dataset yet) |
