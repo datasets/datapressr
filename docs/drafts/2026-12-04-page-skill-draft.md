@@ -50,6 +50,19 @@ description: "Use when writing or reviewing what a reader sees on a dataset's Da
 - **Each view has its own page**, `/core/<slug>/v/0`, `/v/1`..., whose `<title>` and meta description are the view's `title` and `description`, read live. Treat it as a second search entry and make the view title a search phrase too *(judgement: the page is indexable but nothing links to it except embeds)*.
 - **Canonical and `og:type` are set by the site; `og:image` is one generic publication image for every dataset.** Nothing per dataset fixes that today.
 
+## Commons entries (datahub.io/commons)
+
+A Commons entry describes a dataset someone else maintains ([model](https://github.com/datasets/factory/blob/main/projects/datahub-commons/README.md); source repo [datasets/commons-datasets](https://github.com/datasets/commons-datasets)). Everything above applies, with these differences (Rufus, 5 Dec):
+
+- **The screenshot of the source site is the entry's picture, and every entry has one.** We take it ourselves, store it in the entry folder as `screenshot.png`, and set `"image": "screenshot.png"` in `datapackage.json`. That makes it the social card (`og:image`) and, once datahub-next supports it, the image on the right of the hero. It shows the page where the data lives: the download or data page, not a marketing home page. Don't hot-link images, and no cookie banners: click Reject or Close first. If a site blocks automated browsers, screenshot its data or docs page instead. Never work around a block.
+- **Add a chart when the licence lets us cache data** (CC0, CC BY, CC BY-SA, public domain). Cache a small headline series, a few kilobytes such as a world total by year, in the entry folder. Add one view that answers the title, in chart-style black mode, and record `cached: {date, source, path}`. Large caches go on R2, not git. With no licence, or a non-commercial or unknown one, there's no cache and no chart: the screenshot is the picture.
+- **Title: the dataset's own name, then what it is**, for example "dblp: the computer science bibliography". This breaks the "no source in the title" rule on purpose: for a Commons entry the source's name is what people search for.
+- **Description: two sentences**, what it is, then the striking fact or the scale with a date. No caveats.
+- **README: no h1.** Start with the one-line Commons note ("A DataHub Commons entry: we describe and point to this dataset; X maintains it."). Then a lede paragraph with a number and a date, the screenshot with a dated caption, then `What it's good for` (two concrete questions), `Getting the data` (links, sizes, licence) and `Caveats`.
+- **`datapackage.json`** carries `licenses` (`unknown` when the source states none, with a path to where we looked) and `sources`. Its `resources` point at the source's real files, with a labelled access page only when there is no single file. The `commons` block holds `type`, `access`, `status`, `core`, `cached`, `checked` and `screenshot`.
+- **Inclusion rules:** the data is free to get and has substance; the licence is stated or marked unknown; submitters say if they're affiliated; publisher copy is rewritten in our voice; no pricing or marketing links. A submission that fails gets a short stock reply.
+- **Publishing:** `./publish.sh <names>` in commons-datasets, then check each live page. Batches built this way have Rufus's standing yes (29 Nov). Watch the webhook cap (`datahub-next-x91`).
+
 ## Pre-publish check
 
 - [ ] Title 3 to 8 words, a search phrase, no source or years; description two sentences with the striking fact and no caveats
@@ -69,3 +82,6 @@ description: "Use when writing or reviewing what a reader sees on a dataset's Da
 - README-derived meta description is cut at 200 characters mid-word with "..."; long package descriptions are not capped at all.
 - Charts are client-rendered with no alt text or server SVG, so nothing in a chart is indexable or accessible; the per-view pages have no image either.
 - The cookie banner lands on top of the first chart card at load.
+- README images get `rounded-md` (`components/mdx-components-factory.tsx`); Rufus prefers square corners, especially on source screenshots (5 Dec).
+- The dataset hero's right column is empty unless there is a premium offer; show the datapackage `image` there (the Commons screenshot) (5 Dec).
+- Check: on 5 Dec, current `inngest/functions.ts` applies a title and description stated in `datapackage.json` on each sync, which may have fixed the first-publish lock above. Verify on a live page before relying on it.
