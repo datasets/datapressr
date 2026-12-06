@@ -268,3 +268,19 @@ test("keys from the previous version that disappear fail (history lost, count ke
   // Not serialised into reports.
   assert.equal(JSON.stringify(prev).includes("keySet"), false);
 });
+
+test("constraint review fixes: noFutureDates without a schema, jumps in an old violation, new files, numeric enums", () => {
+  const today = "2026-12-06";
+  const noSchema = summariseBuffer(Buffer.from("date,v\n2026-12-01,1\n2027-01-01,2\n"), "data/x.csv", { dateField: "date", noFutureDates: true, today });
+  assert.ok(noSchema.violations["date:future"]);
+  const schema = { fields: [{ name: "price", type: "number", constraints: { minimum: 0 } }] };
+  const mk = (neg, pos) => ({ "data/p.csv": summariseBuffer(Buffer.from("price\n" + Array(neg).fill("-1").concat(Array(pos).fill("5")).join("\n") + "\n"), "data/p.csv", { schema }) });
+  const pkg = { resources: [{ name: "p", path: "data/p.csv", schema }] };
+  assert.deepEqual(checkDataHealth(mk(1, 100), mk(1, 99), { pkg }).errors, []);
+  assert.match(checkDataHealth(mk(50, 100), mk(1, 100), { pkg }).errors.join("\n"), /50 row\(s\) break price:minimum, up from 1/);
+  // A file the baseline didn't have: violations count even though a baseline exists.
+  const base = { "data/old.csv": summariseBuffer(Buffer.from("a\n1\n"), "data/old.csv") };
+  assert.match(checkDataHealth({ ...base, ...mk(3, 10) }, base, { pkg }).errors.join("\n"), /3 row\(s\) break price:minimum/);
+  const en = summariseBuffer(Buffer.from("n\n1.0\n2\n"), "data/e.csv", { schema: { fields: [{ name: "n", type: "integer", constraints: { enum: [1, 2] } }] } });
+  assert.equal(en.violations["n:enum"], undefined);
+});

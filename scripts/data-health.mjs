@@ -130,7 +130,7 @@ export function checkConstraints(header, rows, { fields = [], missingValues = ["
       required: c.required === true,
       pattern: typeof c.pattern === "string" ? new RegExp(`^(?:${c.pattern})$`, "u") : null,
       min: c.minimum, max: c.maximum,
-      enumSet: Array.isArray(c.enum) ? new Set(c.enum.map(String)) : null,
+      enumSet: Array.isArray(c.enum) ? new Set(c.enum.map((e) => (NUMERIC_TYPES.has(f.type) && asNumber(e) !== null ? String(asNumber(e)) : String(e)))) : null,
     };
   }).filter((c) => c.idx >= 0);
   const dateIdx = dateField ? header.indexOf(dateField) : -1;
@@ -142,7 +142,7 @@ export function checkConstraints(header, rows, { fields = [], missingValues = ["
       const v = row[c.idx] ?? "";
       if (missingValues.includes(v)) { if (c.required) hit(`${c.name}:required`, line, `${c.name} is empty`); continue; }
       if (c.pattern && !c.pattern.test(v)) hit(`${c.name}:pattern`, line, `${c.name} = ${JSON.stringify(v)} does not match the schema pattern`);
-      if (c.enumSet && !c.enumSet.has(v)) hit(`${c.name}:enum`, line, `${c.name} = ${JSON.stringify(v)} is not one of the allowed values`);
+      if (c.enumSet && !c.enumSet.has(c.numeric && asNumber(v) !== null ? String(asNumber(v)) : v)) hit(`${c.name}:enum`, line, `${c.name} = ${JSON.stringify(v)} is not one of the allowed values`);
       if (c.min !== undefined || c.max !== undefined) {
         const n = c.numeric ? asNumber(v) : null;
         const lo = c.numeric ? asNumber(c.min) : c.min, hi = c.numeric ? asNumber(c.max) : c.max;
@@ -204,7 +204,7 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
     // against the schema, row width) runs on the sample.
     const deep = key || dateField || constrainedFields(fields).length > 0 || (noFutureDates && dateField);
     const all = deep && sample.length !== full.length ? parseCsv(full).rows : rows;
-    if (s.header && fields.length) {
+    if (s.header && (fields.length || (noFutureDates && dateField))) {
       const r = checkConstraints(s.header, all, { fields, missingValues: Array.isArray(schema?.missingValues) ? schema.missingValues : [""], dateField, noFutureDates, today });
       s.violations = r.violations;
       if (Object.keys(r.violations).length) s.violationExamples = r.examples;
@@ -426,12 +426,19 @@ export function checkDataHealth(cur, prev, { pkg = null, minRatio, violationsWit
     const v = cur[p].violations;
     if (!v) continue;
     const pv = baseline0?.[p]?.violations;
-    if (baseline0 && (pv === undefined || typeof pv !== "object")) {
+    // A file the baseline didn't have is new: nothing to grandfather, every violation counts.
+    const newFile = baseline0 && !baseline0[p];
+    if (baseline0 && !newFile && (pv === undefined || typeof pv !== "object")) {
       if (Object.keys(v).length) warnings.push(`${p}: ${Object.keys(v).length} constraint rule(s) violated, not compared: the previous version has no constraint record`);
       continue;
     }
     for (const k of Object.keys(v)) {
-      if (pv && pv[k] !== undefined) continue;
+      // A rule the previous version already broke stays grandfathered unless its
+      // count jumps (more than double plus 10): 1 negative price, then 1,000, fails.
+      if (pv && pv[k] !== undefined) {
+        if (v[k] > 2 * pv[k] + 10) errors.push(`${p}: ${v[k]} row(s) break ${k}, up from ${pv[k]} (${cur[p].violationExamples?.[k] ?? ""})`);
+        continue;
+      }
       (baseline0 || violationsWithoutBaseline === "error" ? errors : warnings).push(`${p}: ${v[k]} row(s) break ${k} (${cur[p].violationExamples?.[k] ?? ""})`);
     }
   }
