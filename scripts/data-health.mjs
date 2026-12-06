@@ -204,7 +204,9 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
     // against the schema, row width) runs on the sample.
     const deep = key || dateField || constrainedFields(fields).length > 0 || (noFutureDates && dateField);
     const all = deep && sample.length !== full.length ? parseCsv(full).rows : rows;
-    if (s.header && (fields.length || (noFutureDates && dateField))) {
+    // Always when there is a header: row width on the rows parsed above, plus the
+    // schema rules when there is a schema and the future-date rule when asked.
+    if (s.header) {
       const r = checkConstraints(s.header, all, { fields, missingValues: Array.isArray(schema?.missingValues) ? schema.missingValues : [""], dateField, noFutureDates, today });
       s.violations = r.violations;
       if (Object.keys(r.violations).length) s.violationExamples = r.examples;

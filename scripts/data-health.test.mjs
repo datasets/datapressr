@@ -215,6 +215,12 @@ test("schema constraints on the newest rows: required, pattern, minimum/maximum,
   assert.ok("header:schema" in h.violations);
 });
 
+test("row width is checked even without a schema (on the sample)", () => {
+  const f = summariseBuffer(Buffer.from("a,b\n1,2\n3\n4,5,6\n"), "data/x.csv");
+  assert.deepEqual(f.violations, { "rows:width": 2 });
+  assert.deepEqual(summariseBuffer(Buffer.from("a,b\n1,2\n"), "data/y.csv").violations, {});
+});
+
 test("datapackage.yml is read like datapackage.json", () => {
   const dir = mkdtempSync(join(tmpdir(), "yml-"));
   writeFileSync(join(dir, "datapackage.yml"), "name: x\nresources:\n  - name: a\n    path: data.csv\n    schema:\n      fields:\n        - name: a\n          constraints: {required: true}\n        - name: b\n");
