@@ -194,6 +194,7 @@ test("stock level skips value validation (cheap nightly); --new still runs it", 
   assert.ok(checkDataset(dir, { level: "new" }).errors.length > 0);
   const stock = checkDataset(dir);
   assert.deepEqual(stock.errors, []);
+  assert.match(stock.warnings.join("\n"), /break rows:width/);
 });
 
 test("rule 15: header-only or error-page data is an error at stock level; the report carries row counts", () => {

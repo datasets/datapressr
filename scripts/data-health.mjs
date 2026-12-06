@@ -18,6 +18,7 @@
  * Dependency-free apart from the CSV parser in validate-datapackage.mjs.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { parseCsv } from "./validate-datapackage.mjs";
 
@@ -29,6 +30,8 @@ const ERROR_PAGE_RE = /cloudflare|rate limit|too many requests|access denied|jus
 const ERROR_CELL_RE = /^error code:\s*\d+$/i;
 const HTML_RE = /^\s*(<!doctype\s+html|<html|<head|<body|<\?xml[^>]*>\s*<html)/i;
 const TINY_ROWS = 3;
+/** Schema constraints and gate extras are checked on the newest rows only, capped here. */
+export const CONSTRAINT_ROWS = 20000;
 const MAX_HEADER_COLS = 200;
 const MAX_EMPTY_COLS = 50;
 
@@ -90,7 +93,7 @@ export function countCsvRows(text) {
 /**
  * Per-file gate settings from datapackage.json `upkeep.gate`: top-level
  * defaults, overridden by `upkeep.gate.resources[<path or resource name>]`.
- * Keys: minRatio, allowSchemaChange, minRows, key (field or [fields]), dateField.
+ * Keys: minRatio, allowSchemaChange, minRows, key (field or [fields]), dateField, noFutureDates.
  */
 export function gateConfig(pkg, path) {
   const g = pkg?.upkeep?.gate ?? {};
@@ -100,7 +103,64 @@ export function gateConfig(pkg, path) {
   return { ...defaults, ...per };
 }
 
-export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, dateField } = {}) {
+/** Table Schema fields that carry a constraint this module checks. */
+const constrainedFields = (fields) => (Array.isArray(fields) ? fields : []).filter((f) => f?.name && f.constraints && ["required", "pattern", "minimum", "maximum", "enum"].some((k) => f.constraints[k] !== undefined));
+
+const NUMERIC_TYPES = new Set(["number", "integer", "year"]);
+const asNumber = (v) => { const n = Number(String(v).replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
+
+/**
+ * Check the newest rows against the schema's constraints (required, pattern,
+ * minimum/maximum, enum), the gate extras (dateField not in the future) and the
+ * header against the schema. Returns {violations: {key: count}, examples: {key: text}}.
+ */
+export function checkConstraints(header, rows, { fields = [], missingValues = [""], dateField, noFutureDates = false, today = new Date().toISOString().slice(0, 10) } = {}) {
+  const violations = {}, examples = {};
+  const hit = (k, line, what) => { violations[k] = (violations[k] ?? 0) + 1; examples[k] ??= `line ${line}: ${what}`; };
+  const schemaNames = fields.map((f) => f.name);
+  if (fields.length && (header.length !== schemaNames.length || header.some((h, i) => h !== schemaNames[i]))) {
+    hit("header:schema", 1, `header [${header.slice(0, 8).join(", ")}${header.length > 8 ? ", …" : ""}] differs from the schema fields`);
+  }
+  const checks = constrainedFields(fields).map((f) => {
+    const c = f.constraints;
+    return {
+      name: f.name, idx: header.indexOf(f.name), numeric: NUMERIC_TYPES.has(f.type),
+      required: c.required === true,
+      pattern: typeof c.pattern === "string" ? new RegExp(`^(?:${c.pattern})$`, "u") : null,
+      min: c.minimum, max: c.maximum,
+      enumSet: Array.isArray(c.enum) ? new Set(c.enum.map(String)) : null,
+    };
+  }).filter((c) => c.idx >= 0);
+  const dateIdx = dateField ? header.indexOf(dateField) : -1;
+  const start = Math.max(1, rows.length - CONSTRAINT_ROWS);
+  for (let i = start; i < rows.length; i++) {
+    const row = rows[i], line = i + 1;
+    if (row.length !== header.length) { hit("rows:width", line, `${row.length} cells, header has ${header.length}`); continue; }
+    for (const c of checks) {
+      const v = row[c.idx] ?? "";
+      if (missingValues.includes(v)) { if (c.required) hit(`${c.name}:required`, line, `${c.name} is empty`); continue; }
+      if (c.pattern && !c.pattern.test(v)) hit(`${c.name}:pattern`, line, `${c.name} = ${JSON.stringify(v)} does not match the schema pattern`);
+      if (c.enumSet && !c.enumSet.has(v)) hit(`${c.name}:enum`, line, `${c.name} = ${JSON.stringify(v)} is not one of the allowed values`);
+      if (c.min !== undefined || c.max !== undefined) {
+        const n = c.numeric ? asNumber(v) : null;
+        const lo = c.numeric ? asNumber(c.min) : c.min, hi = c.numeric ? asNumber(c.max) : c.max;
+        const val = c.numeric ? n : v;
+        if (val === null) hit(`${c.name}:number`, line, `${c.name} = ${JSON.stringify(v)} is not a number`);
+        else {
+          if (lo !== undefined && lo !== null && val < lo) hit(`${c.name}:minimum`, line, `${c.name} = ${JSON.stringify(v)} is below the minimum ${c.min}`);
+          if (hi !== undefined && hi !== null && val > hi) hit(`${c.name}:maximum`, line, `${c.name} = ${JSON.stringify(v)} is above the maximum ${c.max}`);
+        }
+      }
+    }
+    if (noFutureDates && dateIdx >= 0) {
+      const v = (row[dateIdx] ?? "").trim();
+      if (/^\d{4}/.test(v) && v.slice(0, 10) > today) hit(`${dateField}:future`, line, `${dateField} = ${v} is in the future`);
+    }
+  }
+  return { violations, examples };
+}
+
+export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, dateField, schema, noFutureDates, today } = {}) {
   const s = { path: relPath, kind: kindOf(relPath), bytes: buf.length, rows: null, header: null, emptyCols: null, problems: [] };
   if (buf.length === 0) { s.problems.push("file is empty (0 bytes)"); return s; }
   let text;
@@ -136,8 +196,18 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
     else if (s.rows <= TINY_ROWS && ERROR_PAGE_RE.test(head)) s.problems.push(`tiny file carrying an error-page phrase: ${JSON.stringify(head.match(ERROR_PAGE_RE)[0])}`);
     // Where the dataset names them (upkeep.gate.key, upkeep.gate.dateField): unique
     // keys and the latest date, over the whole file. Only then is the whole file parsed.
-    if (s.header && (key || dateField)) {
-      const all = sample.length === full.length ? rows : parseCsv(full).rows;
+    const fields = Array.isArray(schema?.fields) ? schema.fields : [];
+    // The whole file is parsed only when the dataset asks for it (key, dateField,
+    // schema constraints, noFutureDates); otherwise the constraint pass (header
+    // against the schema, row width) runs on the sample.
+    const deep = key || dateField || constrainedFields(fields).length > 0 || (noFutureDates && dateField);
+    const all = deep && sample.length !== full.length ? parseCsv(full).rows : rows;
+    if (s.header && fields.length) {
+      const r = checkConstraints(s.header, all, { fields, missingValues: Array.isArray(schema?.missingValues) ? schema.missingValues : [""], dateField, noFutureDates, today });
+      s.violations = r.violations;
+      if (Object.keys(r.violations).length) s.violationExamples = r.examples;
+    }
+    if (s.header && deep) {
       const keys = [].concat(key ?? []).filter((k) => s.header.includes(k));
       if (key && !keys.length) s.problems.push(`key field(s) ${[].concat(key).join(", ")} not in the header`);
       if (keys.length) {
@@ -227,18 +297,37 @@ export function dataFilePaths(dir, pkg, { dataDirs = ["data"] } = {}) {
   return [...set].sort();
 }
 
+/** YAML to a plain object through python3's PyYAML (no Node dependency; the runner has it). */
+export function parseYaml(text) {
+  const out = execFileSync("python3", ["-c", "import json,sys,yaml; json.dump(yaml.safe_load(sys.stdin.read()), sys.stdout, default=str)"], { input: text, encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] });
+  return JSON.parse(out);
+}
+
+/** Parse datapackage text by file name: JSON, or YAML for datapackage.yml. */
+export function parsePkgText(text, file = "datapackage.json") {
+  try { return /\.ya?ml$/i.test(file) ? parseYaml(text) : JSON.parse(text); } catch { return { __invalid: true }; }
+}
+
+export const PKG_FILES = ["datapackage.json", "datapackage.yml", "datapackage.yaml"];
+
+/** The dataset's descriptor: datapackage.json, or datapackage.yml when that is all there is. */
 export function readPkg(dir) {
-  const p = join(dir, "datapackage.json");
-  if (!existsSync(p)) return null;
-  try { return JSON.parse(readFileSync(p, "utf8")); } catch { return { __invalid: true }; }
+  const f = PKG_FILES.find((n) => existsSync(join(dir, n)));
+  if (!f) return null;
+  return parsePkgText(readFileSync(join(dir, f), "utf8"), f);
+}
+
+/** The resource (datapackage entry) for a data path, if listed. */
+export function resourceFor(pkg, path) {
+  return (Array.isArray(pkg?.resources) ? pkg.resources : []).find((r) => typeof r?.path === "string" && r.path.replace(/^\.\//, "") === path) ?? null;
 }
 
 /** Summaries for every data file in a directory, keyed by path. */
 export function summariseDir(dir, { pkg = readPkg(dir), dataDirs, sampleRows } = {}) {
   const files = {};
   for (const p of dataFilePaths(dir, pkg, { dataDirs })) {
-    const { key, dateField } = gateConfig(pkg, p);
-    files[p] = summariseFile(dir, p, { sampleRows, key, dateField });
+    const { key, dateField, noFutureDates } = gateConfig(pkg, p);
+    files[p] = summariseFile(dir, p, { sampleRows, key, dateField, noFutureDates, schema: resourceFor(pkg, p)?.schema });
   }
   return files;
 }
@@ -304,7 +393,7 @@ export function schemaFieldsByPath(pkg) {
  * `prev` may be an array of baselines (last night and a month ago).
  * @returns {{errors: string[], warnings: string[]}}
  */
-export function checkDataHealth(cur, prev, { pkg = null, minRatio } = {}) {
+export function checkDataHealth(cur, prev, { pkg = null, minRatio, violationsWithoutBaseline = "error" } = {}) {
   const errors = [], warnings = [];
   const schemaByPath = schemaFieldsByPath(pkg);
   if (pkg?.__invalid) errors.push("datapackage.json is not valid JSON");
@@ -314,6 +403,23 @@ export function checkDataHealth(cur, prev, { pkg = null, minRatio } = {}) {
     for (const prob of cur[p].problems ?? []) if (!cur[p].missing || !prev) errors.push(`${p}: ${prob}`);
     const { minRows } = gateConfig(pkg, p);
     if (typeof minRows === "number" && typeof cur[p].rows === "number" && cur[p].rows < minRows) errors.push(`${p}: ${cur[p].rows} rows, below the dataset's minimum of ${minRows} (upkeep.gate.minRows)`);
+  }
+  // Constraint violations: only ones the previous version did not have, so legacy
+  // mess doesn't block a refresh. No baseline at all: every violation counts.
+  // A baseline that never checked constraints: say so once, flag nothing.
+  const baseline0 = prev == null ? null : [].concat(prev)[0] ?? null;
+  for (const p of paths) {
+    const v = cur[p].violations;
+    if (!v) continue;
+    const pv = baseline0?.[p]?.violations;
+    if (baseline0 && (pv === undefined || typeof pv !== "object")) {
+      if (Object.keys(v).length) warnings.push(`${p}: ${Object.keys(v).length} constraint rule(s) violated, not compared: the previous version has no constraint record`);
+      continue;
+    }
+    for (const k of Object.keys(v)) {
+      if (pv && pv[k] !== undefined) continue;
+      (baseline0 || violationsWithoutBaseline === "error" ? errors : warnings).push(`${p}: ${v[k]} row(s) break ${k} (${cur[p].violationExamples?.[k] ?? ""})`);
+    }
   }
   const cfg = (p) => { const g = gateConfig(pkg, p); return { minRatio: minRatio ?? (typeof g.minRatio === "number" ? g.minRatio : DEFAULT_MIN_RATIO), allowSchemaChange: g.allowSchemaChange === true }; };
   const baselines = prev == null ? [] : [].concat(prev);

@@ -186,6 +186,45 @@ test("upkeep.gate names the fields: minRows, unique key, latest date not going b
   assert.equal(summariseDir(dir, { pkg: {} })["data/daily.csv"].latest, undefined);
 });
 
+test("schema constraints on the newest rows: required, pattern, minimum/maximum, enum, header vs schema, row width; only new violations count", () => {
+  const schema = { fields: [
+    { name: "date", type: "date", constraints: { required: true, pattern: "\\d{4}-\\d{2}-\\d{2}" } },
+    { name: "ppm", type: "number", constraints: { minimum: 250, maximum: 600 } },
+    { name: "flag", type: "string", constraints: { enum: ["a", "b"] } },
+  ] };
+  const mk = (body) => summariseBuffer(Buffer.from("date,ppm,flag\n" + body), "data/x.csv", { schema, dateField: "date", noFutureDates: true, today: "2026-12-06" });
+  const good = mk("2026-01-01,400,a\n2026-01-02,401,b\n");
+  assert.deepEqual(good.violations, {});
+  const bad = mk("2026-01-01,400,a\n,401,b\n2026-1-3,700,c\n2026-01-04,abc,a\n2027-01-01,300,a\n2026-01-05,300\n");
+  assert.deepEqual(Object.keys(bad.violations).sort(), ["date:future", "date:pattern", "date:required", "flag:enum", "ppm:maximum", "ppm:number", "rows:width"]);
+  assert.match(bad.violationExamples["ppm:maximum"], /line 4: ppm = "700" is above the maximum 600/);
+  // No baseline: every violation is an error (gate on a new repo) or a warning (stock watch, first night).
+  assert.equal(checkDataHealth({ "data/x.csv": bad }, null).errors.filter((e) => /break /.test(e)).length, 7);
+  assert.equal(checkDataHealth({ "data/x.csv": bad }, null, { violationsWithoutBaseline: "warning" }).errors.filter((e) => /break /.test(e)).length, 0);
+  // Baseline with the same violations: silent (legacy mess). Baseline without them: errors.
+  assert.deepEqual(checkDataHealth({ "data/x.csv": bad }, { "data/x.csv": bad }).errors, []);
+  const r = checkDataHealth({ "data/x.csv": bad }, { "data/x.csv": good });
+  assert.equal(r.errors.filter((e) => /break /.test(e)).length, 7);
+  // Baseline that never checked constraints (last night's report before this rule): one warning, no error.
+  const old = { ...good }; delete old.violations;
+  const w = checkDataHealth({ "data/x.csv": bad }, { "data/x.csv": old });
+  assert.equal(w.errors.filter((e) => /break /.test(e)).length, 0);
+  assert.match(w.warnings.join("\n"), /not compared: the previous version has no constraint record/);
+  // Header differing from the schema is a violation too.
+  const h = summariseBuffer(Buffer.from("dt,ppm,flag\n2026-01-01,400,a\n"), "data/x.csv", { schema });
+  assert.ok("header:schema" in h.violations);
+});
+
+test("datapackage.yml is read like datapackage.json", () => {
+  const dir = mkdtempSync(join(tmpdir(), "yml-"));
+  writeFileSync(join(dir, "datapackage.yml"), "name: x\nresources:\n  - name: a\n    path: data.csv\n    schema:\n      fields:\n        - name: a\n          constraints: {required: true}\n        - name: b\n");
+  writeFileSync(join(dir, "data.csv"), "a,b\n1,2\n,3\n");
+  const pkg = readPkg(dir);
+  assert.equal(pkg.resources[0].path, "data.csv");
+  const files = summariseDir(dir, { pkg });
+  assert.deepEqual(files["data.csv"].violations, { "a:required": 1 });
+});
+
 test("countCsvRows: quoted newlines, no trailing newline", () => {
   assert.equal(countCsvRows('a,b\n1,"x\ny"\n2,z\n'), 2);
   assert.equal(countCsvRows('a,b\n1,x"y\n2,"z"w\n3,"q""r"\n'), 3);

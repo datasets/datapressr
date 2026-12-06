@@ -18,7 +18,10 @@ import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { validateDatapackage, readmeMdxError } from "./validate-datapackage.mjs";
-import { checkDataHealth, summariseDir } from "./data-health.mjs";
+// Rule 15 lives in data-health.mjs. Loaded lazily: the check-on-push workflows in
+// the dataset repos curl this file and validate-datapackage.mjs by name, so an
+// older copy of that list must still run (with a warning) rather than crash.
+const dataHealth = await import("./data-health.mjs").catch(() => null);
 
 export const OPEN_LICENSES = new Set([
   "CC0-1.0", "PDDL-1.0", "CC-BY-4.0", "CC-BY-3.0", "ODC-BY-1.0", "ODbL-1.0",
@@ -138,10 +141,17 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
   // present, has rows, not an error page, not shrunk, same header. Errors at
   // both levels; `facts.prevFiles` holds the baselines (last night's summaries,
   // and a month ago's) when the caller has them.
-  const files = summariseDir(dir, { pkg });
-  const health = checkDataHealth(files, facts.prevFiles ?? null, { pkg });
-  errors.push(...health.errors);
-  warnings.push(...health.warnings);
+  let files = {};
+  if (dataHealth) {
+    files = dataHealth.summariseDir(dir, { pkg });
+    // Constraint violations with no baseline to compare against: errors for a new
+    // dataset, warnings for the stock (legacy mess becomes the baseline, not a wall of red).
+    const health = dataHealth.checkDataHealth(files, facts.prevFiles ?? null, { pkg, violationsWithoutBaseline: isNew ? "error" : "warning" });
+    errors.push(...health.errors);
+    warnings.push(...health.warnings);
+  } else {
+    warnings.push("rule 15 (data is there, same shape) not checked: data-health.mjs is not next to dataset-check.mjs; fetch it too (check incomplete)");
+  }
 
   // Rule 2: name matches the repo; title and description.
   if (pkg.name && pkg.name !== name) rule(isNew, `\`name\` "${pkg.name}" differs from the repo name "${name}"`);

@@ -14,7 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { checkDataHealth, dataFilePaths, formatHealthTable, gateConfig, readPkg, resourcePaths, summariseBuffer, summariseDir } from "./data-health.mjs";
+import { checkDataHealth, dataFilePaths, formatHealthTable, gateConfig, parsePkgText, PKG_FILES, readPkg, resourceFor, resourcePaths, summariseBuffer, summariseDir } from "./data-health.mjs";
 
 const git = (dir, args, opts = {}) => execFileSync("git", ["-C", dir, ...args], { encoding: opts.buffer ? "buffer" : "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1024 * 1024 * 1024 });
 
@@ -22,7 +22,9 @@ const git = (dir, args, opts = {}) => execFileSync("git", ["-C", dir, ...args], 
 export function summariseRef(dir, ref, { dataDirs = ["data"], curPkg = null } = {}) {
   try { git(dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]); } catch { return null; }
   let pkg = null;
-  try { pkg = JSON.parse(git(dir, ["show", `${ref}:datapackage.json`])); } catch {}
+  for (const f of PKG_FILES) {
+    try { pkg = parsePkgText(git(dir, ["show", `${ref}:${f}`]), f); break; } catch {}
+  }
   const set = new Set(resourcePaths(pkg));
   for (const d of dataDirs) {
     let list = "";
@@ -34,8 +36,11 @@ export function summariseRef(dir, ref, { dataDirs = ["data"], curPkg = null } = 
   for (const p of root.split("\n").filter(Boolean)) if (/\.(csv|tsv|geojson)$/i.test(p)) set.add(p);
   const files = {};
   for (const p of [...set].sort()) {
-    const { key, dateField } = gateConfig(curPkg ?? pkg, p);
-    try { files[p] = summariseBuffer(git(dir, ["show", `${ref}:${p}`], { buffer: true }), p, { key, dateField }); }
+    // The current settings and schema apply to the baseline too, so the two
+    // summaries are comparable (a constraint added today is checked on both sides).
+    const { key, dateField, noFutureDates } = gateConfig(curPkg ?? pkg, p);
+    const schema = resourceFor(curPkg ?? pkg, p)?.schema;
+    try { files[p] = summariseBuffer(git(dir, ["show", `${ref}:${p}`], { buffer: true }), p, { key, dateField, noFutureDates, schema }); }
     catch { /* listed in the old datapackage but not in the tree: nothing to compare */ }
   }
   return files;
