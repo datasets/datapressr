@@ -290,3 +290,8 @@ test("constraint review fixes: noFutureDates without a schema, jumps in an old v
   const en = summariseBuffer(Buffer.from("n\n1.0\n2\n"), "data/e.csv", { schema: { fields: [{ name: "n", type: "integer", constraints: { enum: [1, 2] } }] } });
   assert.equal(en.violations["n:enum"], undefined);
 });
+
+test("a frozen stub with no resources warns instead of failing", () => {
+  assert.equal(checkDataHealth({}, null, { pkg: { upkeep: { mode: "frozen", snapshot: "2026-12-06" } } }).errors.length, 0);
+  assert.equal(checkDataHealth({}, null, { pkg: {} }).errors.length, 1);
+});

@@ -414,7 +414,10 @@ export function checkDataHealth(cur, prev, { pkg = null, minRatio, violationsWit
   const schemaByPath = schemaFieldsByPath(pkg);
   if (pkg?.__invalid) errors.push("datapackage.json is not valid JSON");
   const paths = Object.keys(cur);
-  if (paths.length === 0) errors.push("no data files found (no datapackage.json resources and nothing under data/)");
+  // A frozen stub that declares no resources (a pointer to another dataset, e.g.
+  // exchange-rates-usd) is not broken data: a warning, not an alert.
+  const stub = pkg?.upkeep?.mode === "frozen" && !(Array.isArray(pkg?.resources) && pkg.resources.length);
+  if (paths.length === 0) (stub ? warnings : errors).push("no data files found (no datapackage.json resources and nothing under data/)");
   for (const p of paths) {
     for (const prob of cur[p].problems ?? []) if (!cur[p].missing || !prev) errors.push(`${p}: ${prob}`);
     const { minRows } = gateConfig(pkg, p);
