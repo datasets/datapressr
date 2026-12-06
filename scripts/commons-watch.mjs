@@ -2,7 +2,7 @@
 /**
  * commons-watch: the one alert channel for the nightly Commons check.
  *
- *   node scripts/commons-watch.mjs --report out/report.json [--repo datasets/datapressr] [--org datasets] [--dry-run]
+ *   node scripts/commons-watch.mjs --report out/report.json [--repo datasets/factory] [--org datasets] [--dry-run]
  *
  * Keeps one open issue in --repo titled "Commons watch". Its body is rewritten
  * each run: datasets failing the nightly check (dataset, first error, since
@@ -54,7 +54,7 @@ export async function outsideActivity(org, { hours = 24, now = new Date() } = {}
   for (const it of j.items ?? []) {
     if (BOTS.test(it.user?.login ?? "")) continue;
     const repo = it.repository_url.split("/").pop();
-    if (repo === "datapressr" && it.title === TITLE) continue;
+    if (it.title === TITLE) continue;
     items.push({ repo, number: it.number, url: it.html_url, title: it.title, user: it.user.login, kind: it.pull_request ? "PR" : "issue", updated: it.updated_at.slice(0, 10), comments: it.comments });
   }
   return items;
@@ -117,7 +117,7 @@ if (isEntryPoint) {
   const args = process.argv.slice(2);
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
   if (!process.env.GITHUB_TOKEN) { console.error("GITHUB_TOKEN is required"); process.exit(2); }
-  const r = await run({ reportPath: opt("--report", "out/report.json"), repo: opt("--repo", "datasets/datapressr"), org: opt("--org", "datasets"), dryRun: args.includes("--dry-run"), runUrl: process.env.RUN_URL });
+  const r = await run({ reportPath: opt("--report", "out/report.json"), repo: opt("--repo", "datasets/factory"), org: opt("--org", "datasets"), dryRun: args.includes("--dry-run"), runUrl: process.env.RUN_URL });
   console.log(r.body);
   console.log("\n--- comment ---\n" + (r.comment ?? "(no change)"));
   console.log(`\nissue: ${r.issue ?? "(none)"}`);

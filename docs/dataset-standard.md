@@ -60,7 +60,7 @@ A living dataset's refresh workflow (template: `templates/commons-dataset/.githu
 
 It compares the working tree with `HEAD` under rule 15 and fails the job, so nothing is committed, when the new data is missing, empty, an error page, shrunk or reshaped. Where the dataset knows more, it says so in `datapackage.json` `upkeep.gate` and the gate checks it too (the watch as well): `minRows` (absolute floor), `key` (a field or list; rows must not repeat it, and in a refresh no more than `maxKeyLoss` of the previous version's keys, default 5%, may disappear, which catches lost history when new rows keep the count up; set 0 for series whose past must never change), `dateField` (its latest value must not go backwards), `minRatio`, `allowSchemaChange`; defaults at the top level, per-resource under `upkeep.gate.resources["<resource name or path>"]`. Example: `"upkeep": {"mode": "living", "refresh": "daily", "workflow": ".github/workflows/update.yml", "gate": {"minRows": 18000, "resources": {"co2-ppm-daily": {"key": "date", "dateField": "date"}}}}`. This replaces the per-repo `scripts/validate.py` copies seven core repos grew after language-codes#18 (datasets/datapressr#18). Then the workflow commits to main: no review branch, no issue for a person to approve (Rufus, 6 Dec 2026: "we do not want to get into an approval mode"). Where the README or a view quotes a headline number the new data moves, the workflow still publishes and opens an issue for an agent to update the number. Inputs: `path`, `min-ratio`, `data-dir` (comma-separated, when data lives outside `data/`). Origin: datasets/language-codes#18 (30 Nov 2026, a Cloudflare page committed as data, workflow green); design in datasets/factory `projects/data-tests/README.md`.
 
-The nightly run applies the same rules to every repo against last night's report and keeps one open issue, "Commons watch", in `datasets/datapressr` (`scripts/commons-watch.mjs`): datasets failing, and issues or PRs with activity in the last 24 hours. An agent's weekly sweep reads it and opens one bead per real fault.
+The nightly run applies the same rules to every repo against last night's report and keeps one open issue, "Commons watch", in `datasets/factory` (`scripts/commons-watch.mjs`; the nightly job runs from Factory's `.github/workflows/commons-watch.yml`, because tracking lives in Factory and method here): datasets failing, and issues or PRs with activity in the last 24 hours. An agent's weekly sweep reads it and opens one bead per real fault.
 
 ## Not machine-checked (recorded in the content bead instead)
 
@@ -73,7 +73,7 @@ The nightly run applies the same rules to every repo against last night's report
 node scripts/dataset-check.mjs <dir> --new                 # gate a new dataset before publishing
 node scripts/dataset-check.mjs <dir> --new --prepublish    # plus: the /core name is free
 node scripts/dataset-check.mjs <dir> --live                # after linking: the page renders
-node scripts/dataset-check.mjs --org datasets --out report --prev-dir reports  # stock: every repo in the org (nightly; baselines from the commons-check branch)
+node scripts/dataset-check.mjs --org datasets --out report --prev-dir reports  # stock: every repo in the org (nightly, run from datasets/factory; baselines from its commons-check branch)
 node scripts/data-gate.mjs <dir>                           # the refresh gate: working tree against HEAD (rule 15)
 ```
 

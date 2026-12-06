@@ -350,7 +350,7 @@ export function loadReport(path) {
 
 /**
  * Baselines for the data-health comparison from a directory of dated reports
- * (reports/YYYY-MM-DD.json on the commons-check branch): the latest complete
+ * (reports/YYYY-MM-DD.json on the datasets/factory commons-check branch): the latest complete
  * report, and the oldest complete one within `days` days, so a slow leak still
  * trips the floor. A partial run is never a baseline. Returns [{name: files}].
  */
