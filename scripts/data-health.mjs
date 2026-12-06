@@ -62,11 +62,19 @@ function afterNthNewline(text, n) {
 
 /** Data rows in a CSV: newlines outside quotes, minus the header, minus a trailing newline. */
 export function countCsvRows(text) {
-  let n = 0, inQuotes = false;
+  let n = 0, inQuotes = false, fieldStart = true;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (c === '"') inQuotes = !inQuotes;
-    else if (c === "\n" && !inQuotes) n++;
+    if (inQuotes) {
+      if (c === '"') { if (text[i + 1] === '"') i++; else inQuotes = false; }
+      continue;
+    }
+    // A quote opens a quoted field only at the start of a field; a stray quote
+    // inside a field (legacy files) is just text, as in parseCsv.
+    if (c === '"' && fieldStart) { inQuotes = true; fieldStart = false; continue; }
+    if (c === ",") { fieldStart = true; continue; }
+    if (c === "\n") { n++; fieldStart = true; continue; }
+    fieldStart = false;
   }
   if (text.length && !text.endsWith("\n")) n++;
   return Math.max(0, n - 1);

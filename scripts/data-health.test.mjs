@@ -153,6 +153,7 @@ test("CR-only line endings are rows, not one giant header; quoting quirks are no
 
 test("countCsvRows: quoted newlines, no trailing newline", () => {
   assert.equal(countCsvRows('a,b\n1,"x\ny"\n2,z\n'), 2);
+  assert.equal(countCsvRows('a,b\n1,x"y\n2,"z"w\n3,"q""r"\n'), 3);
   assert.equal(countCsvRows("a,b\n1,2"), 1);
   assert.equal(countCsvRows("a,b\n"), 0);
   assert.equal(countCsvRows(""), 0);
