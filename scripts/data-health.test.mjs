@@ -121,6 +121,10 @@ test("file set is the union of resources and data/, URLs skipped, dotfiles skipp
   writeFileSync(join(dir, "top.csv"), rows(3));
   const pkg = { resources: [{ path: "top.csv" }, { path: "https://example.org/x.csv" }, { path: "./data/a.csv" }] };
   assert.deepEqual(dataFilePaths(dir, pkg), ["data/a.csv", "top.csv"]);
+  // A root-level data.csv with no datapackage.json (country-list) is still seen.
+  writeFileSync(join(dir, "data.csv"), rows(3));
+  writeFileSync(join(dir, "notes.json"), "{}");
+  assert.deepEqual(dataFilePaths(dir, null), ["data.csv", "data/a.csv", "top.csv"]);
   assert.match(checkDataHealth({}, null).errors[0], /no data files found/);
 });
 

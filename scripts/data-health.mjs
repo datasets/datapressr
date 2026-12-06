@@ -140,10 +140,17 @@ function walk(dir, rel, out) {
   return out;
 }
 
-/** The data files of a dataset directory: every local resource path plus everything under the data dirs. */
+const ROOT_DATA_RE = /\.(csv|tsv|geojson)$/i;
+
+/**
+ * The data files of a dataset directory: every local resource path, everything
+ * under the data dirs, and root-level CSV/TSV/GeoJSON files (older repos keep a
+ * `data.csv` at the root, some with a datapackage.yml the gate can't read).
+ */
 export function dataFilePaths(dir, pkg, { dataDirs = ["data"] } = {}) {
   const set = new Set(resourcePaths(pkg));
   for (const d of dataDirs) for (const p of walk(dir, d.replace(/\/$/, ""), [])) set.add(p);
+  if (existsSync(dir)) for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isFile() && ROOT_DATA_RE.test(e.name)) set.add(e.name);
   return [...set].sort();
 }
 

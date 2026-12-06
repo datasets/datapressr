@@ -29,6 +29,9 @@ export function summariseRef(dir, ref, { dataDirs = ["data"] } = {}) {
     try { list = git(dir, ["ls-tree", "-r", "--name-only", ref, "--", d.replace(/\/$/, "")]); } catch {}
     for (const p of list.split("\n").filter(Boolean)) if (!p.split("/").pop().startsWith(".")) set.add(p);
   }
+  let root = "";
+  try { root = git(dir, ["ls-tree", "--name-only", ref]); } catch {}
+  for (const p of root.split("\n").filter(Boolean)) if (/\.(csv|tsv|geojson)$/i.test(p)) set.add(p);
   const files = {};
   for (const p of [...set].sort()) {
     try { files[p] = summariseBuffer(git(dir, ["show", `${ref}:${p}`], { buffer: true }), p); }
