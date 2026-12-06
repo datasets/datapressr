@@ -316,9 +316,18 @@ async function listOrgRepos(org) {
   return repos.filter((r) => !r.archived && !r.fork);
 }
 
-async function lastDataCommit(org, repo) {
+async function lastDataCommit(org, repo, resourcePaths = []) {
   const commits = await gh(`/repos/${org}/${repo}/commits?path=data&per_page=1`);
-  return commits[0]?.commit?.committer?.date ?? null;
+  if (commits[0]) return commits[0].commit?.committer?.date ?? null;
+  // Data outside data/ (country-list keeps data.csv at the root): the newest commit
+  // touching any resource path.
+  let latest = null;
+  for (const p of resourcePaths.slice(0, 10)) {
+    const c = await gh(`/repos/${org}/${repo}/commits?path=${encodeURIComponent(p)}&per_page=1`);
+    const d = c[0]?.commit?.committer?.date;
+    if (d && (!latest || d > latest)) latest = d;
+  }
+  return latest;
 }
 
 async function lastRefreshRun(org, repo, workflowFile) {
@@ -405,7 +414,7 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, baseli
           continue;
         }
         const pkg = JSON.parse(readFileSync(join(dir, "datapackage.json"), "utf8"));
-        const facts = { remote: true, lastDataCommit: await lastDataCommit(org, repo.name).catch(() => undefined) };
+        const facts = { remote: true, lastDataCommit: await lastDataCommit(org, repo.name, (pkg.resources ?? []).map((r) => r?.path).filter((x) => typeof x === "string" && !/^https?:/.test(x))).catch(() => undefined) };
         facts.prevFiles = baselines.map((b) => b[repo.name]).filter(Boolean);
         const wf = pkg.upkeep?.workflow ?? scheduledWorkflows(dir)[0]?.file;
         let runUnknown = false;
@@ -420,7 +429,8 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, baseli
         const r = checkDataset(dir, { level: "stock", repoName: repo.name, facts });
         // Big files skipped above look "missing" to the validator; say what happened instead.
         for (const f of row.bigFiles ?? []) {
-          r.errors = r.errors.filter((e) => !e.includes(`"${f}" does not exist`));
+          // Rule 15 too: a file not downloaded is not a file gone missing (covid-19, five-thirty-eight).
+          r.errors = r.errors.filter((e) => !e.includes(`"${f}" does not exist`) && !e.startsWith(`${f}:`));
           r.warnings.push(`${f} is over 50 MB (not downloaded; values not checked)`);
         }
         if (runUnknown) r.warnings.push(`refresh job not checked: could not read the workflows or runs of ${wf ?? "this repo"} (check incomplete)`);
