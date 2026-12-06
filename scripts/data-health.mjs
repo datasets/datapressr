@@ -23,6 +23,8 @@ import { join } from "node:path";
 import { parseCsv } from "./validate-datapackage.mjs";
 
 export const DEFAULT_MIN_RATIO = 0.8;
+// Share of the previous version's keys that may disappear in one refresh (upkeep.gate.maxKeyLoss).
+export const DEFAULT_MAX_KEY_LOSS = 0.05;
 export const SMALL_TABLE_ROWS = 10;
 /** Per-cell checks (error-page cell, empty column) read at most this many rows. */
 export const SAMPLE_ROWS = 5000;
@@ -93,7 +95,7 @@ export function countCsvRows(text) {
 /**
  * Per-file gate settings from datapackage.json `upkeep.gate`: top-level
  * defaults, overridden by `upkeep.gate.resources[<path or resource name>]`.
- * Keys: minRatio, allowSchemaChange, minRows, key (field or [fields]), dateField, noFutureDates.
+ * Keys: minRatio, allowSchemaChange, minRows, key (field or [fields]), maxKeyLoss, dateField, noFutureDates.
  */
 export function gateConfig(pkg, path) {
   const g = pkg?.upkeep?.gate ?? {};
@@ -215,6 +217,9 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
         const seen = new Set(); let dups = 0;
         for (let i = 1; i < all.length; i++) { const k = idx.map((c) => all[i][c] ?? "").join("\u0000"); if (seen.has(k)) dups++; else seen.add(k); }
         if (dups) s.problems.push(`${dups} row(s) repeat the key (${keys.join(", ")})`);
+        // Kept for comparing with the previous version (keys removed), but not
+        // enumerable, so nightly JSON reports stay small: the gate uses it, the watch doesn't.
+        Object.defineProperty(s, "keySet", { value: seen, enumerable: false });
       }
       if (dateField) {
         const c = s.header.indexOf(dateField);
@@ -339,7 +344,7 @@ const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 
  * datapackage.json schema for this path (field names), if any: a header change
  * the schema agrees with is the auditable way to change shape.
  */
-export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFields = null, allowSchemaChange = false } = {}) {
+export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFields = null, allowSchemaChange = false, maxKeyLoss = DEFAULT_MAX_KEY_LOSS } = {}) {
   const errors = [], warnings = [];
   if (!prev) return { errors, warnings };
   if (cur.missing) { errors.push(`${cur.path}: was in the previous version, now missing`); return { errors, warnings }; }
@@ -358,6 +363,15 @@ export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFie
   }
   const headerChanged = prev.header && cur.header ? !sameList(prev.header, cur.header)
     : prev.headerHash && cur.headerHash ? prev.headerHash !== cur.headerHash : false;
+  // Rows whose key was in the previous version and is gone now: history lost even
+  // when new rows keep the count up (natural-gas lost 1997-2011, Nov 2026).
+  if (prev.keySet && cur.keySet && prev.keySet.size) {
+    let gone = 0, first = null;
+    for (const k of prev.keySet) if (!cur.keySet.has(k)) { gone++; first ??= k; }
+    if (gone > maxKeyLoss * prev.keySet.size) {
+      errors.push(`${cur.path}: ${gone} of ${prev.keySet.size} keys from the previous version are gone (first: ${JSON.stringify(first.replace(/\u0000/g, ", "))}; limit ${Math.round(maxKeyLoss * 100)}%, upkeep.gate.maxKeyLoss)`);
+    }
+  }
   if (prev.latest && cur.latest && cur.latest < prev.latest) {
     errors.push(`${cur.path}: latest date went backwards from ${prev.latest} to ${cur.latest}`);
   }
@@ -421,7 +435,7 @@ export function checkDataHealth(cur, prev, { pkg = null, minRatio, violationsWit
       (baseline0 || violationsWithoutBaseline === "error" ? errors : warnings).push(`${p}: ${v[k]} row(s) break ${k} (${cur[p].violationExamples?.[k] ?? ""})`);
     }
   }
-  const cfg = (p) => { const g = gateConfig(pkg, p); return { minRatio: minRatio ?? (typeof g.minRatio === "number" ? g.minRatio : DEFAULT_MIN_RATIO), allowSchemaChange: g.allowSchemaChange === true }; };
+  const cfg = (p) => { const g = gateConfig(pkg, p); return { minRatio: minRatio ?? (typeof g.minRatio === "number" ? g.minRatio : DEFAULT_MIN_RATIO), allowSchemaChange: g.allowSchemaChange === true, maxKeyLoss: typeof g.maxKeyLoss === "number" ? g.maxKeyLoss : DEFAULT_MAX_KEY_LOSS }; };
   const baselines = prev == null ? [] : [].concat(prev);
   const seen = new Set();
   for (const base of baselines) {

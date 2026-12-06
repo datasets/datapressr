@@ -251,3 +251,20 @@ test("the gate against git HEAD: bad working tree fails, good passes, no commit 
   writeFileSync(join(dir, "data/b.csv"), rows(5));
   assert.deepEqual(runGate(dir).errors, []);
 });
+
+test("keys from the previous version that disappear fail (history lost, count kept up by new rows)", () => {
+  const pkg = { resources: [{ name: "daily", path: "data/daily.csv" }], upkeep: { gate: { key: "date" } } };
+  const rows = (from, n) => "date,price\n" + Array.from({ length: n }, (_, i) => `d${String(from + i).padStart(4, "0")},${i}`).join("\n") + "\n";
+  const sum = (body) => ({ "data/daily.csv": summariseBuffer(Buffer.from(body), "data/daily.csv", { key: "date" }) });
+  const prev = sum(rows(0, 100));
+  // Same count, but the oldest 10 days replaced by 10 new ones: no shrink, history lost.
+  assert.match(checkDataHealth(sum(rows(10, 100)), prev, { pkg }).errors.join("\n"), /10 of 100 keys from the previous version are gone \(first: "d0000"/);
+  // Appending new days, or losing 5% or less, passes.
+  assert.deepEqual(checkDataHealth(sum(rows(0, 120)), prev, { pkg }).errors, []);
+  assert.deepEqual(checkDataHealth(sum(rows(5, 100)), prev, { pkg }).errors, []);
+  // maxKeyLoss 0: no historical key may go.
+  const strict = { ...pkg, upkeep: { gate: { key: "date", maxKeyLoss: 0 } } };
+  assert.match(checkDataHealth(sum(rows(1, 100)), prev, { pkg: strict }).errors.join("\n"), /1 of 100 keys/);
+  // Not serialised into reports.
+  assert.equal(JSON.stringify(prev).includes("keySet"), false);
+});
