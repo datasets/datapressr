@@ -105,6 +105,9 @@ test("same shape: header change fails unless the schema changed with it or allow
   const empty = csv("a,b\n" + Array.from({ length: 20 }, (_, i) => `${i},`).join("\n") + "\n");
   assert.match(compareFile(prev, empty).errors[0], /column "b" is now entirely empty/);
   assert.deepEqual(compareFile(empty, empty).errors, []);
+  // A column with a single value that lapses is not a populated column going empty.
+  const oneValue = csv("a,b\n" + Array.from({ length: 20 }, (_, i) => `${i},${i === 3 ? "2026-11-30" : ""}`).join("\n") + "\n");
+  assert.deepEqual(compareFile(oneValue, empty).errors, []);
 });
 
 test("two baselines (last night and a month ago) catch a slow leak once", () => {

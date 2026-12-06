@@ -119,7 +119,11 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS } = {})
     if (errCell) s.problems.push(`contains an error-page cell: ${JSON.stringify(errCell.find((v) => ERROR_CELL_RE.test(v)))}`);
     else if (s.rows <= TINY_ROWS && ERROR_PAGE_RE.test(head)) s.problems.push(`tiny file carrying an error-page phrase: ${JSON.stringify(head.match(ERROR_PAGE_RE)[0])}`);
     if (data.length && s.header) {
-      s.emptyCols = s.header.filter((_, ci) => data.every((r) => (r[ci] ?? "") === "")).slice(0, MAX_EMPTY_COLS);
+      // "Empty" means almost no values (at most 1% of the sampled rows, or 2 rows):
+      // a column with one dated entry that lapses is not a populated column going
+      // empty (smdg-master-terminal-facilities-list, 6 Dec 2026).
+      const few = Math.max(2, Math.floor(data.length * 0.01));
+      s.emptyCols = s.header.filter((_, ci) => data.reduce((n, r) => n + ((r[ci] ?? "") === "" ? 0 : 1), 0) <= few).slice(0, MAX_EMPTY_COLS);
     }
     return compact(s);
   }
