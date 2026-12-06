@@ -147,6 +147,8 @@ test("wide headers are kept as a hash and a count; empty lists are dropped from 
 test("CR-only line endings are rows, not one giant header; quoting quirks are not broken data", () => {
   const cr = csv("a,b\r1,2\r3,4\r");
   assert.equal(cr.rows, 2);
+  assert.equal(csv("a,b\r1,2\r3,4\n").rows, 2);
+  assert.equal(csv("a,b\r\n1,2\r\n3,4\r\n").rows, 2);
   assert.deepEqual(cr.header, ["a", "b"]);
   assert.equal(cr.problems, undefined);
   const quirky = csv('a,b\n1,x"y\n2,"z"w\n');

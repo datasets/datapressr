@@ -99,8 +99,9 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS } = {})
 
   if (s.kind === "csv") {
     let full = buf.length > text.length * 1.2 ? new TextDecoder("utf-8").decode(buf) : text;
-    // Old Mac CR-only line endings: one giant "header" otherwise (five-thirty-eight-datasets).
-    if (!full.includes("\n") && full.includes("\r")) full = full.replace(/\r/g, "\n");
+    // Old Mac CR-only line endings (sometimes with one trailing LF): one giant
+    // "header" otherwise (five-thirty-eight-datasets). A lone CR is a line break.
+    if (full.includes("\r")) full = full.replace(/\r(?!\n)/g, "\n");
     s.rows = countCsvRows(full);
     const sample = full.slice(0, afterNthNewline(full, sampleRows + 1));
     // Quoting quirks (a stray quote, text after a closing quote) are legacy format
