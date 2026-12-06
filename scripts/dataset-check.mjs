@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { validateDatapackage, readmeMdxError } from "./validate-datapackage.mjs";
+import { checkDataHealth, summariseDir } from "./data-health.mjs";
 
 export const OPEN_LICENSES = new Set([
   "CC0-1.0", "PDDL-1.0", "CC-BY-4.0", "CC-BY-3.0", "ODC-BY-1.0", "ODbL-1.0",
@@ -99,8 +100,8 @@ const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && 
  * Check one dataset directory. Pure apart from reading files; network and git
  * facts come in through `facts` so tests can pin them.
  * @param {string} dir
- * @param {{level?: "new"|"stock", repoName?: string, facts?: {lastDataCommit?: string|null, now?: Date, lastRun?: {conclusion: string, at: string}|null}}} opts
- * @returns {{errors: string[], warnings: string[], notes: string[], upkeep: string}}
+ * @param {{level?: "new"|"stock", repoName?: string, facts?: {lastDataCommit?: string|null, now?: Date, lastRun?: {conclusion: string, at: string}|null, prevFiles?: object[]|null}}} opts
+ * @returns {{errors: string[], warnings: string[], notes: string[], files: object, upkeep: string}}
  */
 export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}) {
   const isNew = level === "new";
@@ -121,15 +122,26 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
   if (meta.errors.some((e) => e.startsWith("datapackage.json"))) {
     return { errors, warnings, notes, upkeep: "unknown" };
   }
-  const full = validateDatapackage(dir, { data: true });
-  const valueErrors = full.errors.filter((e) => !meta.errors.includes(e));
-  const valueWarnings = full.warnings.filter((w) => !meta.warnings.includes(w));
-  if (isNew) errors.push(...valueErrors);
-  else if (valueErrors.length) warnings.push(`${valueErrors.length} data value(s) don't match the schema; first: ${valueErrors[0]}`);
-  warnings.push(...valueWarnings);
+  // Value-level validation (every cell against the schema) is for a new dataset.
+  // The nightly stock run skips it: cheap and fast (Rufus, 6 Dec 2026), and the
+  // dataset's own build or tests own its schema.
+  if (isNew) {
+    const full = validateDatapackage(dir, { data: true });
+    errors.push(...full.errors.filter((e) => !meta.errors.includes(e)));
+    warnings.push(...full.warnings.filter((w) => !meta.warnings.includes(w)));
+  }
 
   const pkg = JSON.parse(readFileSync(join(dir, "datapackage.json"), "utf8"));
   const resources = Array.isArray(pkg.resources) ? pkg.resources : [];
+
+  // Rule 15: the data is there and the same shape as before (data-health.mjs):
+  // present, has rows, not an error page, not shrunk, same header. Errors at
+  // both levels; `facts.prevFiles` holds the baselines (last night's summaries,
+  // and a month ago's) when the caller has them.
+  const files = summariseDir(dir, { pkg });
+  const health = checkDataHealth(files, facts.prevFiles ?? null, { pkg });
+  errors.push(...health.errors);
+  warnings.push(...health.warnings);
 
   // Rule 2: name matches the repo; title and description.
   if (pkg.name && pkg.name !== name) rule(isNew, `\`name\` "${pkg.name}" differs from the repo name "${name}"`);
@@ -242,7 +254,7 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
     else if (!/^\s*push\s*:/m.test(text) || !/dataset-check\.mjs/.test(text)) errors.push(".github/workflows/dataset-check.yml must run dataset-check.mjs on `push` (standard rule 12)");
   }
 
-  return { errors, warnings, notes, upkeep: cadence ? `${mode}, ${cadence}` : String(mode) };
+  return { errors, warnings, notes, files, upkeep: cadence ? `${mode}, ${cadence}` : String(mode) };
 }
 
 /** Rules 13 and 14: what datahub.io/core/<name> shows. */
@@ -313,7 +325,38 @@ async function lastRefreshRun(org, repo, workflowFile) {
 }
 
 /** Stock run over every public repo in an org that has a datapackage.json. */
-export async function checkOrg(org, { skip = new Set(), limit = Infinity, log = () => {}, checkpoint = () => {} } = {}) {
+/**
+ * Load a nightly report (array of results, or {date, complete, results}).
+ * Returns null for a file that isn't a report.
+ */
+export function loadReport(path) {
+  try {
+    const j = JSON.parse(readFileSync(path, "utf8"));
+    if (Array.isArray(j)) return { date: basename(path).replace(/\.json$/, ""), complete: true, results: j };
+    if (j && Array.isArray(j.results)) return { date: j.date ?? basename(path).replace(/\.json$/, ""), complete: j.complete !== false, results: j.results };
+  } catch {}
+  return null;
+}
+
+/**
+ * Baselines for the data-health comparison from a directory of dated reports
+ * (reports/YYYY-MM-DD.json on the commons-check branch): the latest complete
+ * report, and the oldest complete one within `days` days, so a slow leak still
+ * trips the floor. A partial run is never a baseline. Returns [{name: files}].
+ */
+export function pickBaselines(dir, { now = new Date(), days = 30 } = {}) {
+  if (!dir || !existsSync(dir)) return [];
+  const dated = readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+  const reports = dated.map((f) => loadReport(join(dir, f))).filter((r) => r && r.complete && r.results.some((x) => x.files));
+  if (!reports.length) return [];
+  const cutoff = new Date(now.getTime() - days * 864e5).toISOString().slice(0, 10);
+  const latest = reports.at(-1);
+  const oldest = reports.find((r) => r.date >= cutoff) ?? latest;
+  const byName = (r) => Object.fromEntries(r.results.filter((x) => x.files).map((x) => [x.name, x.files]));
+  return oldest === latest ? [byName(latest)] : [byName(latest), byName(oldest)];
+}
+
+export async function checkOrg(org, { skip = new Set(), limit = Infinity, baselines = [], log = () => {}, checkpoint = () => {} } = {}) {
   const repos = (await listOrgRepos(org)).filter((r) => !skip.has(r.name)).slice(0, limit);
   const results = [];
   const work = mkdtempSync(join(tmpdir(), "dataset-check-"));
@@ -353,6 +396,7 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, log = 
         }
         const pkg = JSON.parse(readFileSync(join(dir, "datapackage.json"), "utf8"));
         const facts = { remote: true, lastDataCommit: await lastDataCommit(org, repo.name).catch(() => undefined) };
+        facts.prevFiles = baselines.map((b) => b[repo.name]).filter(Boolean);
         const wf = pkg.upkeep?.workflow ?? scheduledWorkflows(dir)[0]?.file;
         let runUnknown = false;
         // Every other workflow GitHub has switched off (the refresh job's own state is reported below).
@@ -429,14 +473,17 @@ if (isEntryPoint) {
     const out = opt("--out");
     const limit = opt("--limit") ? Number(opt("--limit")) : Infinity;
     const skip = new Set((opt("--skip") ?? "").split(",").filter(Boolean));
+    const baselines = pickBaselines(opt("--prev-dir"));
+    if (opt("--prev-dir")) console.error(`baselines: ${baselines.length} previous report(s) from ${opt("--prev-dir")}`);
+    const date = new Date().toISOString().slice(0, 10);
     const save = (results, partial) => {
       if (!out) return;
       mkdirSync(out, { recursive: true });
-      writeFileSync(join(out, "report.md"), formatStockReport(results, { partial }));
-      writeFileSync(join(out, "report.json"), JSON.stringify(results, null, 2) + "\n");
+      writeFileSync(join(out, "report.md"), formatStockReport(results, { date, partial }));
+      writeFileSync(join(out, "report.json"), JSON.stringify({ date, complete: !partial, results }, null, 2) + "\n");
     };
-    // Checkpoint after every repo, so a run cut short still leaves a report.
-    const results = await checkOrg(org, { skip, limit, log: (l) => console.error(l), checkpoint: (r) => save(r, true) });
+    // Checkpoint after every repo, so a run cut short still leaves a report (marked partial: never a baseline).
+    const results = await checkOrg(org, { skip, limit, baselines, log: (l) => console.error(l), checkpoint: (r) => save(r, true) });
     save(results, false);
     const report = formatStockReport(results);
     console.log(json ? JSON.stringify(results, null, 2) : report);

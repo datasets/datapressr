@@ -1,0 +1,151 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { checkDataHealth, compareFile, countCsvRows, summariseBuffer, summariseDir, readPkg, dataFilePaths } from "./data-health.mjs";
+import { runGate } from "./data-gate.mjs";
+
+const FIX = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "data-health");
+const GOOD = join(FIX, "language-codes-good");
+const BAD = join(FIX, "language-codes-bad");
+
+const csv = (s) => summariseBuffer(Buffer.from(s), "data/x.csv");
+const rows = (n, cols = "a,b") => cols + "\n" + Array.from({ length: n }, (_, i) => `${i},${i * 2}`).join("\n") + "\n";
+
+// Seeded faults: the language-codes refresh of 30 Nov 2026 (commit 4222c4e)
+// against the version before it (4901a18). datasets/language-codes#18.
+test("seeded fault: the 4222c4e language-codes files fail against 4901a18", () => {
+  const prev = summariseDir(GOOD);
+  const cur = summariseDir(BAD);
+  const r = checkDataHealth(cur, prev, { pkg: readPkg(BAD) });
+  const text = r.errors.join("\n");
+  assert.match(text, /language-codes\.csv: has a header but no data rows/);
+  assert.match(text, /language-codes-3b2\.csv: has a header but no data rows/);
+  assert.match(text, /language-codes-full\.csv: contains an error-page cell: "error code: 1015"/);
+  assert.match(text, /language-codes-full\.csv: shrank from 487 to 1 rows/);
+  assert.match(text, /language-codes\.csv: shrank from 183 to 0 rows/);
+  assert.doesNotMatch(text, /ietf-language-tags/);
+});
+
+test("seeded fault: the good tree passes against itself, and with no baseline", () => {
+  const good = summariseDir(GOOD);
+  assert.deepEqual(checkDataHealth(good, good, { pkg: readPkg(GOOD) }), { errors: [], warnings: [] });
+  assert.deepEqual(checkDataHealth(good, null, { pkg: readPkg(GOOD) }).errors, []);
+  assert.equal(good["data/language-codes-full.csv"].rows, 487);
+  assert.deepEqual(good["data/language-codes.csv"].header, ["alpha2", "English"]);
+});
+
+test("the bad files fail with no baseline at all (intrinsic checks)", () => {
+  const r = checkDataHealth(summariseDir(BAD), null, { pkg: readPkg(BAD) });
+  assert.equal(r.errors.filter((e) => /no data rows|error-page cell/.test(e)).length, 3);
+});
+
+test("a restore over a broken HEAD passes, with warnings that there was nothing to compare", () => {
+  const r = checkDataHealth(summariseDir(GOOD), summariseDir(BAD), { pkg: readPkg(GOOD) });
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.warnings.filter((w) => /previous version was already broken/.test(w)).length, 3);
+});
+
+test("present and parses: empty file, missing file, bad UTF-8, HTML page, malformed JSON", () => {
+  assert.match(csv("").problems[0], /empty \(0 bytes\)/);
+  assert.match(summariseBuffer(Buffer.from([0xff, 0xfe, 0x41]), "data/x.csv").problems[0], /not valid UTF-8/);
+  assert.match(csv("<!DOCTYPE html><html><head><title>Just a moment...</title>").problems[0], /HTML page/);
+  assert.match(summariseBuffer(Buffer.from("{\"a\": [1,"), "data/x.json").problems[0], /not valid JSON/);
+  const prev = { "data/a.csv": csv(rows(20)), "data/b.csv": csv(rows(20)) };
+  const cur = { "data/a.csv": csv(rows(20)) };
+  assert.deepEqual(checkDataHealth(cur, prev).errors, ["data/b.csv: was in the previous version, now missing"]);
+});
+
+test("has rows: header-only CSV, empty JSON array, empty features", () => {
+  assert.match(csv("a,b\n").problems[0], /no data rows/);
+  assert.equal(csv("a,b\n").rows, 0);
+  assert.match(summariseBuffer(Buffer.from("[]"), "data/x.json").problems[0], /no elements/);
+  assert.match(summariseBuffer(Buffer.from('{"type":"FeatureCollection","features":[]}'), "data/x.geojson").problems[0], /no elements/);
+  assert.equal(summariseBuffer(Buffer.from('{"type":"FeatureCollection","features":[{},{}]}'), "data/x.geojson").rows, 2);
+});
+
+test("not an error page: error cell, tiny file with a phrase, API error object; big files with the phrase pass", () => {
+  assert.match(csv('a,b,c\n"error code: 1015","",""\n').problems[0], /error-page cell/);
+  assert.match(csv("a,b\nAccess denied,1\n").problems[0], /tiny file carrying an error-page phrase/);
+  assert.match(summariseBuffer(Buffer.from('{"message":"API rate limit exceeded"}'), "data/x.json").problems[0], /API error object/);
+  // 40 rows and one of them says "access denied": a text column, not an error page.
+  const big = csv("a,b\n" + Array.from({ length: 40 }, (_, i) => `${i},${i === 30 ? "access denied" : "fine"}`).join("\n") + "\n");
+  assert.deepEqual(big.problems, []);
+});
+
+test("shrink: below 80% fails, 80% passes, tables under 10 rows are exempt, minRatio override", () => {
+  const prev = csv(rows(100));
+  assert.match(compareFile(prev, csv(rows(79))).errors[0], /shrank from 100 to 79 rows \(79%; floor 80%\)/);
+  assert.deepEqual(compareFile(prev, csv(rows(80))).errors, []);
+  assert.deepEqual(compareFile(csv(rows(5)), csv(rows(3))).errors, []);
+  assert.match(csv("a,b\n").problems[0], /no data rows/);
+  assert.deepEqual(compareFile(prev, csv(rows(50)), { minRatio: 0.5 }).errors, []);
+  const pkg = { resources: [{ path: "data/x.csv" }], upkeep: { gate: { minRatio: 0.4 } } };
+  assert.deepEqual(checkDataHealth({ "data/x.csv": csv(rows(50)) }, { "data/x.csv": prev }, { pkg }).errors, []);
+  // JSON elements and other files by bytes.
+  const j = (n) => summariseBuffer(Buffer.from(JSON.stringify(Array.from({ length: n }, (_, i) => i))), "data/x.json");
+  assert.match(compareFile(j(100), j(10)).errors[0], /shrank from 100 to 10 elements/);
+  const o = (n) => summariseBuffer(Buffer.alloc(n, 65), "data/x.bin");
+  assert.match(compareFile(o(4096), o(1000)).errors[0], /shrank from 4096 to 1000 bytes/);
+});
+
+test("same shape: header change fails unless the schema changed with it or allowSchemaChange; populated column gone empty", () => {
+  const prev = csv(rows(20, "a,b"));
+  const cur = csv(rows(20, "a,c"));
+  assert.match(compareFile(prev, cur).errors[0], /header changed from \[a, b\] to \[a, c\]/);
+  assert.deepEqual(compareFile(prev, cur, { schemaFields: ["a", "c"] }).errors, []);
+  assert.deepEqual(compareFile(prev, cur, { allowSchemaChange: true }).errors, []);
+  const pkg = { resources: [{ path: "data/x.csv", schema: { fields: [{ name: "a" }, { name: "c" }] } }] };
+  const r = checkDataHealth({ "data/x.csv": cur }, { "data/x.csv": prev }, { pkg });
+  assert.deepEqual(r.errors, []);
+  assert.match(r.warnings[0], /schema changed with it/);
+  const empty = csv("a,b\n" + Array.from({ length: 20 }, (_, i) => `${i},`).join("\n") + "\n");
+  assert.match(compareFile(prev, empty).errors[0], /column "b" is now entirely empty/);
+  assert.deepEqual(compareFile(empty, empty).errors, []);
+});
+
+test("two baselines (last night and a month ago) catch a slow leak once", () => {
+  const month = csv(rows(100)), last = csv(rows(85)), now = csv(rows(72));
+  const r = checkDataHealth({ "data/x.csv": now }, [{ "data/x.csv": last }, { "data/x.csv": month }]);
+  assert.deepEqual(r.errors, ["data/x.csv: shrank from 100 to 72 rows (72%; floor 80%)"]);
+});
+
+test("file set is the union of resources and data/, URLs skipped, dotfiles skipped", () => {
+  const dir = mkdtempSync(join(tmpdir(), "data-health-"));
+  mkdirSync(join(dir, "data"));
+  writeFileSync(join(dir, "data/a.csv"), rows(3));
+  writeFileSync(join(dir, "data/.gitkeep"), "");
+  writeFileSync(join(dir, "top.csv"), rows(3));
+  const pkg = { resources: [{ path: "top.csv" }, { path: "https://example.org/x.csv" }, { path: "./data/a.csv" }] };
+  assert.deepEqual(dataFilePaths(dir, pkg), ["data/a.csv", "top.csv"]);
+  assert.match(checkDataHealth({}, null).errors[0], /no data files found/);
+});
+
+test("countCsvRows: quoted newlines, no trailing newline", () => {
+  assert.equal(countCsvRows('a,b\n1,"x\ny"\n2,z\n'), 2);
+  assert.equal(countCsvRows("a,b\n1,2"), 1);
+  assert.equal(countCsvRows("a,b\n"), 0);
+  assert.equal(countCsvRows(""), 0);
+});
+
+test("the gate against git HEAD: bad working tree fails, good passes, no commit warns", () => {
+  const dir = mkdtempSync(join(tmpdir(), "data-gate-"));
+  const g = (...a) => execFileSync("git", ["-C", dir, ...a], { stdio: "ignore", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } });
+  g("init", "-q");
+  mkdirSync(join(dir, "data"));
+  writeFileSync(join(dir, "datapackage.json"), JSON.stringify({ name: "x", resources: [{ path: "data/a.csv" }] }));
+  writeFileSync(join(dir, "data/a.csv"), rows(50));
+  assert.match(runGate(dir).warnings[0], /no HEAD commit to compare with/);
+  g("add", "-A"); g("commit", "-q", "-m", "init");
+  assert.deepEqual(runGate(dir).errors, []);
+  writeFileSync(join(dir, "data/a.csv"), "a,b\n");
+  const r = runGate(dir);
+  assert.match(r.errors.join("\n"), /no data rows/);
+  assert.match(r.errors.join("\n"), /shrank from 50 to 0 rows/);
+  writeFileSync(join(dir, "data/a.csv"), rows(50));
+  writeFileSync(join(dir, "data/b.csv"), rows(5));
+  assert.deepEqual(runGate(dir).errors, []);
+});

@@ -18,7 +18,7 @@ Two levels:
 
 | # | Rule | New | Stock |
 |---|---|---|---|
-| 1 | `datapackage.json` passes `validate-datapackage.mjs` with no errors (metadata, README MDX, CSV values against the schema) | error | error (CSV values not matching a legacy schema: warning) |
+| 1 | `datapackage.json` passes `validate-datapackage.mjs` with no errors (metadata, README MDX; for a new dataset also every CSV value against the schema) | error | error (values not checked nightly: cheap and fast; rule 15 covers the data) |
 | 2 | `name` is URL-safe and equals the repo (directory) name; `title` and `description` are set | error | warning |
 | 3 | **Open licence:** `licenses` names one on the allowlist below | error | warning |
 | 4 | **Clear primary source:** `sources` has at least one entry with an `http(s)` `path` | error | warning |
@@ -32,6 +32,7 @@ Two levels:
 | 12 | A check-on-push workflow (`.github/workflows/dataset-check.yml`) runs this checker on `push` | error | – |
 | 13 | **Live page** (`--live`): `datahub.io/core/<name>` returns 200 without "Error parsing MDX" or "Resource not found for view" | error | error |
 | 14 | **Name is free** (`--prepublish`): `datahub.io/core/<name>` returns 404 before the first link, so a link never overwrites another dataset | error | – |
+| 15 | **The data is there** (`scripts/data-health.mjs`): every data file (each resource path plus everything under `data/`) is present, parses, has rows, is not an error page, has not shrunk below 80% of the previous version (tables under 10 rows exempt; `upkeep.gate.minRatio` overrides) and keeps its header (a header change is allowed when the `datapackage.json` schema changed with it, or `upkeep.gate.allowSchemaChange` is set). Baseline: `HEAD` in a refresh (the gate), last night's and a month ago's report in the nightly | error | error |
 
 **Open licence allowlist:** `CC0-1.0`, `PDDL-1.0`, `CC-BY-4.0`, `CC-BY-3.0`, `ODC-BY-1.0`, `ODbL-1.0`, `CC-BY-SA-4.0`, `OGL-UK-3.0`, `US-PD` (works of the US federal government), `other-pd` (public domain, stated by the source). Anything else, or a licence we inferred rather than read on the source's site, goes to a human (Must rule 1).
 
@@ -49,6 +50,18 @@ Cadences: `daily`, `weekly`, `monthly`, `quarterly`, `annual`. Default is frozen
 
 A living dataset also carries the template's `keepalive.yml`. GitHub disables scheduled workflows in a public repo after 60 days without a commit, which silently stops refresh jobs that commit only when the data changes (35 Commons repos on 28 Nov 2026). Once a month the keepalive re-enables the repo's workflows through the GitHub API with the job's own token, which restarts the clock without commits in the data history; workflows disabled by hand stay disabled. A frozen dataset deletes it. The checker does not count the keepalive as a refresh job.
 
+## The data gate in refresh workflows (rule 15 before commit)
+
+A living dataset's refresh workflow (template: `templates/commons-dataset/.github/workflows/update.yml`) runs the gate between its build step and its commit step, one line:
+
+```yaml
+      - uses: datasets/datapressr/.github/actions/data-gate@main
+```
+
+It compares the working tree with `HEAD` under rule 15 and fails the job, so nothing is committed, when the new data is missing, empty, an error page, shrunk or reshaped. Then the workflow commits to main: no review branch, no issue for a person to approve (Rufus, 6 Dec 2026: "we do not want to get into an approval mode"). Where the README or a view quotes a headline number the new data moves, the workflow still publishes and opens an issue for an agent to update the number. Inputs: `path`, `min-ratio`, `data-dir` (comma-separated, when data lives outside `data/`). Origin: datasets/language-codes#18 (30 Nov 2026, a Cloudflare page committed as data, workflow green); design in datasets/factory `projects/data-tests/README.md`.
+
+The nightly run applies the same rules to every repo against last night's report and keeps one open issue, "Commons watch", in `datasets/datapressr` (`scripts/commons-watch.mjs`): datasets failing, and issues or PRs with activity in the last 24 hours. An agent's weekly sweep reads it and opens one bead per real fault.
+
 ## Not machine-checked (recorded in the content bead instead)
 
 - **Fact check** (Must rule 2): a second agent recomputes the "What stands out" number from the published CSV before the dataset goes public. The bead records the reviewer, the number and the command.
@@ -60,7 +73,8 @@ A living dataset also carries the template's `keepalive.yml`. GitHub disables sc
 node scripts/dataset-check.mjs <dir> --new                 # gate a new dataset before publishing
 node scripts/dataset-check.mjs <dir> --new --prepublish    # plus: the /core name is free
 node scripts/dataset-check.mjs <dir> --live                # after linking: the page renders
-node scripts/dataset-check.mjs --org datasets --out report # stock: every repo in the org (nightly)
+node scripts/dataset-check.mjs --org datasets --out report --prev-dir reports  # stock: every repo in the org (nightly; baselines from the commons-check branch)
+node scripts/data-gate.mjs <dir>                           # the refresh gate: working tree against HEAD (rule 15)
 ```
 
-`--json` prints machine-readable results. Exit code is 1 if any error. In the stock run, evidence the checker could not fetch (commit history, workflow runs) shows as a "check incomplete" warning, never as a pass, and the report is checkpointed after every repo.
+`--json` prints machine-readable results. Exit code is 1 if any error. In the stock run, evidence the checker could not fetch (commit history, workflow runs) shows as a "check incomplete" warning, never as a pass, and the report is checkpointed after every repo (`{date, complete, results}`; a partial report is never a baseline).

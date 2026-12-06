@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow } from "./dataset-check.mjs";
+import { checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow, pickBaselines } from "./dataset-check.mjs";
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..", "templates", "commons-dataset");
 
@@ -39,6 +39,8 @@ function fixture(mutate = () => {}) {
   const dir = join(root, "widgets");
   cpSync(TEMPLATE, dir, { recursive: true });
   rmSync(join(dir, "README.md"));
+  // The template ships a refresh workflow for living datasets; this fixture is frozen.
+  rmSync(join(dir, ".github", "workflows", "update.yml"), { force: true });
   mkdirSync(join(dir, "data"));
   const files = {
     "datapackage.json": structuredClone(PKG),
@@ -187,12 +189,45 @@ test("git-sync junk must be in config.json contentExclude", () => {
   assert.match(checkDataset(dir, { level: "new" }).errors.join("\n"), /contentExclude` must list archive/);
 });
 
-test("stock level: CSV values that don't match a legacy schema warn, not fail", () => {
+test("stock level skips value validation (cheap nightly); --new still runs it", () => {
   const dir = fixture((f) => { f["data/widgets.csv"] = "year,widgets\n2000,1,000\n"; });
   assert.ok(checkDataset(dir, { level: "new" }).errors.length > 0);
   const stock = checkDataset(dir);
   assert.deepEqual(stock.errors, []);
-  assert.match(stock.warnings.join("\n"), /don't match the schema/);
+});
+
+test("rule 15: header-only or error-page data is an error at stock level; the report carries row counts", () => {
+  const good = checkDataset(fixture());
+  assert.deepEqual(good.errors, []);
+  assert.equal(good.files["data/widgets.csv"].rows, 3);
+  const empty = checkDataset(fixture((f) => { f["data/widgets.csv"] = "year,widgets\n"; }));
+  assert.match(empty.errors.join("\n"), /widgets\.csv: has a header but no data rows/);
+  const page = checkDataset(fixture((f) => { f["data/widgets.csv"] = "year,widgets\nerror code: 1015,\n"; }));
+  assert.match(page.errors.join("\n"), /error-page cell/);
+});
+
+test("rule 15: shrink and header change against last night's summaries are errors", () => {
+  const prev = checkDataset(fixture((f) => { f["data/widgets.csv"] = "year,widgets\n" + Array.from({ length: 20 }, (_, i) => `${2000 + i},${i}`).join("\n") + "\n"; })).files;
+  const shrunk = checkDataset(fixture((f) => { f["data/widgets.csv"] = "year,widgets\n2000,1\n2001,2\n"; }), { facts: { prevFiles: [prev] } });
+  assert.match(shrunk.errors.join("\n"), /shrank from 20 to 2 rows/);
+  const reshaped = checkDataset(fixture((f) => { f["data/widgets.csv"] = "yr,widgets\n" + Array.from({ length: 20 }, (_, i) => `${2000 + i},${i}`).join("\n") + "\n"; }), { facts: { prevFiles: [prev] } });
+  assert.match(reshaped.errors.join("\n"), /header changed/);
+  assert.deepEqual(checkDataset(fixture((f) => { f["data/widgets.csv"] = "year,widgets\n" + Array.from({ length: 20 }, (_, i) => `${2000 + i},${i}`).join("\n") + "\n"; }), { facts: { prevFiles: [prev] } }).errors, []);
+});
+
+test("pickBaselines: latest complete report plus the oldest within 30 days; partial runs never count", () => {
+  const dir = mkdtempSync(join(tmpdir(), "reports-"));
+  const w = (name, obj) => writeFileSync(join(dir, name), JSON.stringify(obj));
+  const row = (rows) => [{ name: "widgets", files: { "data/w.csv": { rows } } }];
+  w("2026-10-01.json", row(100));                       // legacy array: complete, too old
+  w("2026-11-20.json", { complete: true, results: row(90) });
+  w("2026-12-05.json", { complete: false, results: row(1) }); // partial
+  w("2026-12-06.json", { complete: true, results: row(80) });
+  const b = pickBaselines(dir, { now: new Date("2026-12-07") });
+  assert.equal(b.length, 2);
+  assert.equal(b[0].widgets["data/w.csv"].rows, 80);
+  assert.equal(b[1].widgets["data/w.csv"].rows, 90);
+  assert.deepEqual(pickBaselines(join(dir, "nope")), []);
 });
 
 test("name must match the repo", () => {

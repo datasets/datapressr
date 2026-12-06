@@ -1,0 +1,31 @@
+# Data gate: run between the build step and the commit step of a dataset's
+# refresh workflow. Fails the job, so nothing is committed, when the new data
+# is missing, empty, an error page, shrunk below 80% of what is published, or
+# has a different header. One line per workflow:
+#
+#       - uses: datasets/datapressr/.github/actions/data-gate@main
+#
+# Rules and reasoning: scripts/data-health.mjs; design in datasets/factory
+# projects/data-tests/README.md. Needs only git and Node (both on the runner).
+name: data-gate
+description: Check the refreshed data against what is published (HEAD) before committing it
+inputs:
+  path:
+    description: Dataset directory (the checkout)
+    default: "."
+  min-ratio:
+    description: Row-count floor as a share of the published version (datapackage.json upkeep.gate.minRatio overrides)
+    default: ""
+  data-dir:
+    description: Comma-separated directories holding data files, besides the datapackage.json resources
+    default: "data"
+runs:
+  using: composite
+  steps:
+    - name: Data gate
+      shell: bash
+      run: |
+        set -euo pipefail
+        args=("${{ inputs.path }}" --data-dir "${{ inputs.data-dir }}")
+        if [ -n "${{ inputs.min-ratio }}" ]; then args+=(--min-ratio "${{ inputs.min-ratio }}"); fi
+        node "${{ github.action_path }}/../../../scripts/data-gate.mjs" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

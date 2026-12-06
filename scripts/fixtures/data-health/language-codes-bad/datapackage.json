@@ -1,0 +1,203 @@
+{
+  "name": "language-codes",
+  "title": "ISO Language Codes (639-1 and 639-2) and IETF Language Tags",
+  "description": "Comprehensive language code information including ISO 639-1 (two-letter), ISO 639-2 (three-letter bibliographic and terminologic) codes, and IETF language tags from the Unicode CLDR.",
+  "sources": [
+    {
+      "name": "Library of Congress",
+      "path": "https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt",
+      "title": "Library of Congress ISO 639-2 Registration Authority"
+    },
+    {
+      "name": "Unicode",
+      "path": "https://cldr.unicode.org/",
+      "title": "Unicode Common Locale Data Repository (CLDR)"
+    }
+  ],
+  "licenses": [
+    {
+      "name": "Unicode-3.0",
+      "path": "https://www.unicode.org/license.txt",
+      "title": "Unicode License v3 (applies to data/ietf-language-tags.csv)"
+    },
+    {
+      "name": "ODC-PDDL-1.0",
+      "path": "https://opendatacommons.org/licenses/pddl/1.0/",
+      "title": "Open Data Commons Public Domain Dedication and License v1.0. Covers only the maintainers' own selection and formatting. The terms of the Library of Congress ISO 639-2 list (the three language-codes files) are unclear."
+    }
+  ],
+  "resources": [
+    {
+      "name": "language-codes",
+      "path": "data/language-codes.csv",
+      "format": "csv",
+      "description": "ISO 639-1 two-letter language codes and their English names.",
+      "mediatype": "text/csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "alpha2",
+            "description": "2 letter alpha-2 code",
+            "type": "string"
+          },
+          {
+            "name": "English",
+            "description": "English name of language",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "language-codes-3b2",
+      "path": "data/language-codes-3b2.csv",
+      "format": "csv",
+      "description": "Languages with both ISO 639-2 bibliographic (three-letter) and ISO 639-1 (two-letter) codes, limited to the languages that have an alpha-2 code.",
+      "mediatype": "text/csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "alpha3-b",
+            "description": "3 letter alpha-3 bibliographic code",
+            "type": "string"
+          },
+          {
+            "name": "alpha2",
+            "description": "2 letter alpha-2 code",
+            "type": "string"
+          },
+          {
+            "name": "English",
+            "description": "English name of language",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "language-codes-full",
+      "path": "data/language-codes-full.csv",
+      "format": "csv",
+      "description": "All ISO 639-2 languages with bibliographic and terminologic three-letter codes, optional two-letter alpha-2 code, and English and French names.",
+      "mediatype": "text/csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "alpha3-b",
+            "description": "3 letter alpha-3 bibliographic code",
+            "type": "string"
+          },
+          {
+            "name": "alpha3-t",
+            "description": "3 letter alpha-3 terminologic code (when given)",
+            "type": "string"
+          },
+          {
+            "name": "alpha2",
+            "description": "2 letter alpha-2 code (when given)",
+            "type": "string"
+          },
+          {
+            "name": "English",
+            "description": "English name of language",
+            "type": "string"
+          },
+          {
+            "name": "French",
+            "description": "French name of language",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ietf-language-tags",
+      "path": "data/ietf-language-tags.csv",
+      "format": "csv",
+      "description": "One row per locale file in the Unicode CLDR core data (not every valid IETF language tag), derived from the Unicode CLDR core.zip (common/main folder of https://www.unicode.org/Public/cldr/latest/core.zip), with language type, territory, revision date, definition count, and default-language flag.",
+      "mediatype": "text/csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "lang",
+            "description": "IANA/Unicode language-tag-extension",
+            "type": "string"
+          },
+          {
+            "name": "langType",
+            "description": "language code (2 or 3 letters, plus the value root)",
+            "type": "string"
+          },
+          {
+            "name": "territory",
+            "description": "ISO3166-1-Alpha-2 country code or cldr territory code where 001 is the World and 150 is Europe",
+            "type": "string"
+          },
+          {
+            "name": "revGenDate",
+            "description": "Revision date of the CLDR locale file (YYYY-MM-DD); empty when not specified in the source XML. Currently always empty.",
+            "type": "date",
+            "format": "default"
+          },
+          {
+            "name": "defs",
+            "description": "number of definitions",
+            "type": "integer"
+          },
+          {
+            "name": "dftLang",
+            "description": "1 if CLDR lists this locale as the default content of its language (for example af-ZA), 0 otherwise. A few entries in CLDR's list have no locale file in the core download, so they have no row.",
+            "type": "boolean"
+          },
+          {
+            "name": "file",
+            "description": "file-name of the locale descriptor",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "related": [
+    {
+      "title": "List of all countries (ISO 3166-1)",
+      "path": "/core/country-list",
+      "publisher": "core",
+      "formats": [
+        "CSV",
+        "JSON"
+      ]
+    },
+    {
+      "title": "Country codes",
+      "path": "/core/country-codes",
+      "publisher": "core",
+      "formats": [
+        "CSV",
+        "JSON"
+      ]
+    },
+    {
+      "title": "Continent codes",
+      "path": "/core/continent-codes",
+      "publisher": "core",
+      "formats": [
+        "CSV",
+        "JSON"
+      ]
+    },
+    {
+      "title": "UN-LOCODE Codelist",
+      "path": "/core/un-locode",
+      "publisher": "core",
+      "formats": [
+        "CSV",
+        "JSON"
+      ]
+    }
+  ],
+  "collection": "reference-data",
+  "has_solutions": [
+    "global-country-region-reference-data"
+  ]
+}
