@@ -27,6 +27,21 @@ const ERROR_PAGE_RE = /cloudflare|rate limit|too many requests|access denied|jus
 const ERROR_CELL_RE = /^error code:\s*\d+$/i;
 const HTML_RE = /^\s*(<!doctype\s+html|<html|<head|<body|<\?xml[^>]*>\s*<html)/i;
 const TINY_ROWS = 3;
+const MAX_HEADER_COLS = 200;
+const MAX_EMPTY_COLS = 50;
+
+/** Short FNV-1a hash of a list of strings, for comparing headers without storing them. */
+export function hashList(list) {
+  let h = 0x811c9dc5;
+  for (const ch of list.join("\u0000")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+}
+
+/** Drop empty lists and nulls from a summary so the nightly report stays small. */
+function compact(s) {
+  for (const k of Object.keys(s)) if (s[k] == null || (Array.isArray(s[k]) && s[k].length === 0)) delete s[k];
+  return s;
+}
 
 const kindOf = (path) => {
   const ext = path.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? "";
@@ -75,22 +90,30 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS } = {})
   if (HTML_RE.test(head)) { s.problems.push("looks like an HTML page, not data"); return s; }
 
   if (s.kind === "csv") {
-    const full = buf.length > text.length * 1.2 ? new TextDecoder("utf-8").decode(buf) : text;
+    let full = buf.length > text.length * 1.2 ? new TextDecoder("utf-8").decode(buf) : text;
+    // Old Mac CR-only line endings: one giant "header" otherwise (five-thirty-eight-datasets).
+    if (!full.includes("\n") && full.includes("\r")) full = full.replace(/\r/g, "\n");
     s.rows = countCsvRows(full);
     const sample = full.slice(0, afterNthNewline(full, sampleRows + 1));
-    const { rows, issues } = parseCsv(sample);
-    for (const i of issues.filter((i) => i.kind === "error")) s.problems.push(`line ${i.line}: ${i.msg}`);
+    // Quoting quirks (a stray quote, text after a closing quote) are legacy format
+    // issues validate-datapackage reports for a new dataset; they don't make the
+    // data broken, and the sample cut can fake an "unterminated quote". Not a problem here.
+    const { rows } = parseCsv(sample);
     if (rows.length === 0 || rows[0].every((h) => h === "")) { s.problems.push("no header row"); return s; }
-    s.header = rows[0];
+    s.cols = rows[0].length;
+    s.headerHash = hashList(rows[0]);
+    // Headers of hundreds of columns (wide tables) are kept as a hash and a count,
+    // so a nightly report over 230 repos stays small enough to commit.
+    if (rows[0].length <= MAX_HEADER_COLS) s.header = rows[0];
     const data = rows.slice(1);
     if (s.rows === 0) s.problems.push("has a header but no data rows");
     const errCell = data.find((r) => r.some((v) => ERROR_CELL_RE.test(v)));
     if (errCell) s.problems.push(`contains an error-page cell: ${JSON.stringify(errCell.find((v) => ERROR_CELL_RE.test(v)))}`);
     else if (s.rows <= TINY_ROWS && ERROR_PAGE_RE.test(head)) s.problems.push(`tiny file carrying an error-page phrase: ${JSON.stringify(head.match(ERROR_PAGE_RE)[0])}`);
-    if (data.length) {
-      s.emptyCols = s.header.filter((_, ci) => data.every((r) => (r[ci] ?? "") === ""));
+    if (data.length && s.header) {
+      s.emptyCols = s.header.filter((_, ci) => data.every((r) => (r[ci] ?? "") === "")).slice(0, MAX_EMPTY_COLS);
     }
-    return s;
+    return compact(s);
   }
   if (s.kind === "json") {
     const full = buf.length > text.length * 1.2 ? new TextDecoder("utf-8").decode(buf) : text;
@@ -104,10 +127,10 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS } = {})
       if (keys.length <= 3 && keys.some((k) => /^(error|errors|message|status)$/i.test(k))) s.problems.push(`looks like an API error object: keys ${keys.join(", ")}`);
     } else s.rows = 1;
     if (s.rows === 0) s.problems.push("no elements");
-    return s;
+    return compact(s);
   }
   if (s.bytes < 64 && ERROR_PAGE_RE.test(head)) s.problems.push(`tiny file carrying an error-page phrase: ${JSON.stringify(head.match(ERROR_PAGE_RE)[0])}`);
-  return s;
+  return compact(s);
 }
 
 export function summariseFile(dir, relPath, opts) {
@@ -191,14 +214,17 @@ export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFie
   } else if (cur.kind === "other" && prev.bytes >= 1024 && cur.bytes < minRatio * prev.bytes) {
     errors.push(`${cur.path}: shrank from ${prev.bytes} to ${cur.bytes} bytes (${Math.round((cur.bytes / prev.bytes) * 100)}%; floor ${Math.round(minRatio * 100)}%)`);
   }
-  if (prev.header && cur.header && !sameList(prev.header, cur.header)) {
-    const msg = `${cur.path}: header changed from [${prev.header.join(", ")}] to [${cur.header.join(", ")}]`;
+  const headerChanged = prev.header && cur.header ? !sameList(prev.header, cur.header)
+    : prev.headerHash && cur.headerHash ? prev.headerHash !== cur.headerHash : false;
+  if (headerChanged) {
+    const show = (x) => (x.header ? `[${x.header.join(", ")}]` : `${x.cols} columns (hash ${x.headerHash})`);
+    const msg = `${cur.path}: header changed from ${show(prev)} to ${show(cur)}`;
     if (schemaFields && sameList(schemaFields, cur.header)) warnings.push(`${msg} (datapackage.json schema changed with it)`);
     else if (allowSchemaChange) warnings.push(`${msg} (allowed by upkeep.gate.allowSchemaChange)`);
     else errors.push(`${msg} (change the datapackage.json schema with the data, or set upkeep.gate.allowSchemaChange)`);
   }
-  if (prev.emptyCols && cur.emptyCols && prev.header && cur.header) {
-    const prevEmpty = new Set(prev.emptyCols);
+  if (cur.emptyCols && prev.header && cur.header && prev.rows > 0) {
+    const prevEmpty = new Set(prev.emptyCols ?? []);
     for (const c of cur.emptyCols) {
       if (prev.header.includes(c) && !prevEmpty.has(c)) errors.push(`${cur.path}: column "${c}" is now entirely empty (it had values before)`);
     }

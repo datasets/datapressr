@@ -73,7 +73,7 @@ test("not an error page: error cell, tiny file with a phrase, API error object; 
   assert.match(summariseBuffer(Buffer.from('{"message":"API rate limit exceeded"}'), "data/x.json").problems[0], /API error object/);
   // 40 rows and one of them says "access denied": a text column, not an error page.
   const big = csv("a,b\n" + Array.from({ length: 40 }, (_, i) => `${i},${i === 30 ? "access denied" : "fine"}`).join("\n") + "\n");
-  assert.deepEqual(big.problems, []);
+  assert.equal(big.problems, undefined);
 });
 
 test("shrink: below 80% fails, 80% passes, tables under 10 rows are exempt, minRatio override", () => {
@@ -126,6 +126,29 @@ test("file set is the union of resources and data/, URLs skipped, dotfiles skipp
   writeFileSync(join(dir, "notes.json"), "{}");
   assert.deepEqual(dataFilePaths(dir, null), ["data.csv", "data/a.csv", "top.csv"]);
   assert.match(checkDataHealth({}, null).errors[0], /no data files found/);
+});
+
+test("wide headers are kept as a hash and a count; empty lists are dropped from summaries", () => {
+  const wide = (names) => csv(names.join(",") + "\n" + names.map((_, i) => i).join(",") + "\n");
+  const a = wide(Array.from({ length: 300 }, (_, i) => `c${i}`));
+  assert.equal(a.header, undefined);
+  assert.equal(a.cols, 300);
+  assert.match(a.headerHash, /^[0-9a-f]{8}$/);
+  assert.equal(a.problems, undefined);
+  assert.deepEqual(compareFile(a, a).errors, []);
+  const b = wide(Array.from({ length: 300 }, (_, i) => (i === 7 ? "x" : `c${i}`)));
+  assert.match(compareFile(a, b).errors[0], /header changed from 300 columns \(hash [0-9a-f]+\) to 300 columns/);
+  assert.equal(csv(rows(3)).emptyCols, undefined);
+});
+
+test("CR-only line endings are rows, not one giant header; quoting quirks are not broken data", () => {
+  const cr = csv("a,b\r1,2\r3,4\r");
+  assert.equal(cr.rows, 2);
+  assert.deepEqual(cr.header, ["a", "b"]);
+  assert.equal(cr.problems, undefined);
+  const quirky = csv('a,b\n1,x"y\n2,"z"w\n');
+  assert.equal(quirky.problems, undefined);
+  assert.equal(quirky.rows, 2);
 });
 
 test("countCsvRows: quoted newlines, no trailing newline", () => {
