@@ -13,6 +13,8 @@
  *   1. present and parses   2. has rows   3. not an error page
  *   4. hasn't shrunk (below minRatio of before; tables under 10 rows exempt)
  *   5. same shape (header; a populated column gone empty)
+ * Plus, where datapackage.json `upkeep.gate` names them: minRows, unique key,
+ * latest dateField not going backwards (datasets/datapressr#18).
  * Dependency-free apart from the CSV parser in validate-datapackage.mjs.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -85,7 +87,20 @@ export function countCsvRows(text) {
  * and whatever is wrong with it on its own (`problems`). `buf` is the file's
  * bytes; `relPath` only names it. Returns a plain object fit for JSON.
  */
-export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS } = {}) {
+/**
+ * Per-file gate settings from datapackage.json `upkeep.gate`: top-level
+ * defaults, overridden by `upkeep.gate.resources[<path or resource name>]`.
+ * Keys: minRatio, allowSchemaChange, minRows, key (field or [fields]), dateField.
+ */
+export function gateConfig(pkg, path) {
+  const g = pkg?.upkeep?.gate ?? {};
+  const name = (Array.isArray(pkg?.resources) ? pkg.resources : []).find((r) => typeof r?.path === "string" && r.path.replace(/^\.\//, "") === path)?.name;
+  const per = g.resources?.[path] ?? (name ? g.resources?.[name] : undefined) ?? {};
+  const { resources, ...defaults } = g;
+  return { ...defaults, ...per };
+}
+
+export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, dateField } = {}) {
   const s = { path: relPath, kind: kindOf(relPath), bytes: buf.length, rows: null, header: null, emptyCols: null, problems: [] };
   if (buf.length === 0) { s.problems.push("file is empty (0 bytes)"); return s; }
   let text;
@@ -119,6 +134,28 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS } = {})
     const errCell = data.find((r) => r.some((v) => ERROR_CELL_RE.test(v)));
     if (errCell) s.problems.push(`contains an error-page cell: ${JSON.stringify(errCell.find((v) => ERROR_CELL_RE.test(v)))}`);
     else if (s.rows <= TINY_ROWS && ERROR_PAGE_RE.test(head)) s.problems.push(`tiny file carrying an error-page phrase: ${JSON.stringify(head.match(ERROR_PAGE_RE)[0])}`);
+    // Where the dataset names them (upkeep.gate.key, upkeep.gate.dateField): unique
+    // keys and the latest date, over the whole file. Only then is the whole file parsed.
+    if (s.header && (key || dateField)) {
+      const all = sample.length === full.length ? rows : parseCsv(full).rows;
+      const keys = [].concat(key ?? []).filter((k) => s.header.includes(k));
+      if (key && !keys.length) s.problems.push(`key field(s) ${[].concat(key).join(", ")} not in the header`);
+      if (keys.length) {
+        const idx = keys.map((k) => s.header.indexOf(k));
+        const seen = new Set(); let dups = 0;
+        for (let i = 1; i < all.length; i++) { const k = idx.map((c) => all[i][c] ?? "").join("\u0000"); if (seen.has(k)) dups++; else seen.add(k); }
+        if (dups) s.problems.push(`${dups} row(s) repeat the key (${keys.join(", ")})`);
+      }
+      if (dateField) {
+        const c = s.header.indexOf(dateField);
+        if (c < 0) s.problems.push(`date field ${dateField} not in the header`);
+        else {
+          let latest = "";
+          for (let i = 1; i < all.length; i++) { const v = (all[i][c] ?? "").trim(); if (/^\d{4}/.test(v) && v > latest) latest = v; }
+          if (latest) s.latest = latest;
+        }
+      }
+    }
     if (data.length && s.header) {
       // "Empty" means almost no values (at most 1% of the sampled rows, or 2 rows):
       // a column with one dated entry that lapses is not a populated column going
@@ -146,7 +183,7 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS } = {})
   return compact(s);
 }
 
-export function summariseFile(dir, relPath, opts) {
+export function summariseFile(dir, relPath, opts = {}) {
   const p = join(dir, relPath);
   if (!existsSync(p) || !statSync(p).isFile()) {
     return { path: relPath, kind: kindOf(relPath), bytes: 0, rows: null, header: null, emptyCols: null, problems: ["file is missing"], missing: true };
@@ -199,7 +236,10 @@ export function readPkg(dir) {
 /** Summaries for every data file in a directory, keyed by path. */
 export function summariseDir(dir, { pkg = readPkg(dir), dataDirs, sampleRows } = {}) {
   const files = {};
-  for (const p of dataFilePaths(dir, pkg, { dataDirs })) files[p] = summariseFile(dir, p, { sampleRows });
+  for (const p of dataFilePaths(dir, pkg, { dataDirs })) {
+    const { key, dateField } = gateConfig(pkg, p);
+    files[p] = summariseFile(dir, p, { sampleRows, key, dateField });
+  }
   return files;
 }
 
@@ -229,6 +269,9 @@ export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFie
   }
   const headerChanged = prev.header && cur.header ? !sameList(prev.header, cur.header)
     : prev.headerHash && cur.headerHash ? prev.headerHash !== cur.headerHash : false;
+  if (prev.latest && cur.latest && cur.latest < prev.latest) {
+    errors.push(`${cur.path}: latest date went backwards from ${prev.latest} to ${cur.latest}`);
+  }
   if (headerChanged) {
     const show = (x) => (x.header ? `[${x.header.join(", ")}]` : `${x.cols} columns (hash ${x.headerHash})`);
     const msg = `${cur.path}: header changed from ${show(prev)} to ${show(cur)}`;
@@ -263,22 +306,23 @@ export function schemaFieldsByPath(pkg) {
  */
 export function checkDataHealth(cur, prev, { pkg = null, minRatio } = {}) {
   const errors = [], warnings = [];
-  const gate = pkg?.upkeep?.gate ?? {};
-  const ratio = minRatio ?? (typeof gate.minRatio === "number" ? gate.minRatio : DEFAULT_MIN_RATIO);
   const schemaByPath = schemaFieldsByPath(pkg);
   if (pkg?.__invalid) errors.push("datapackage.json is not valid JSON");
   const paths = Object.keys(cur);
   if (paths.length === 0) errors.push("no data files found (no datapackage.json resources and nothing under data/)");
-  for (const p of paths) for (const prob of cur[p].problems ?? []) {
-    if (!cur[p].missing || !prev) errors.push(`${p}: ${prob}`);
+  for (const p of paths) {
+    for (const prob of cur[p].problems ?? []) if (!cur[p].missing || !prev) errors.push(`${p}: ${prob}`);
+    const { minRows } = gateConfig(pkg, p);
+    if (typeof minRows === "number" && typeof cur[p].rows === "number" && cur[p].rows < minRows) errors.push(`${p}: ${cur[p].rows} rows, below the dataset's minimum of ${minRows} (upkeep.gate.minRows)`);
   }
+  const cfg = (p) => { const g = gateConfig(pkg, p); return { minRatio: minRatio ?? (typeof g.minRatio === "number" ? g.minRatio : DEFAULT_MIN_RATIO), allowSchemaChange: g.allowSchemaChange === true }; };
   const baselines = prev == null ? [] : [].concat(prev);
   const seen = new Set();
   for (const base of baselines) {
     const all = new Set([...Object.keys(base), ...paths]);
     for (const p of all) {
       const c = cur[p] ?? { path: p, kind: kindOf(p), bytes: 0, rows: null, header: null, emptyCols: null, problems: ["file is missing"], missing: true };
-      const r = compareFile(base[p], c, { minRatio: ratio, schemaFields: schemaByPath[p] ?? null, allowSchemaChange: gate.allowSchemaChange === true });
+      const r = compareFile(base[p], c, { ...cfg(p), schemaFields: schemaByPath[p] ?? null });
       for (const e of r.errors) if (!seen.has(e)) { seen.add(e); errors.push(e); }
       for (const w of r.warnings) if (!seen.has(w)) { seen.add(w); warnings.push(w); }
     }

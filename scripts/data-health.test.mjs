@@ -5,7 +5,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { checkDataHealth, compareFile, countCsvRows, summariseBuffer, summariseDir, readPkg, dataFilePaths } from "./data-health.mjs";
+import { checkDataHealth, compareFile, countCsvRows, summariseBuffer, summariseDir, readPkg, dataFilePaths, gateConfig } from "./data-health.mjs";
 import { runGate } from "./data-gate.mjs";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "data-health");
@@ -154,6 +154,36 @@ test("CR-only line endings are rows, not one giant header; quoting quirks are no
   const quirky = csv('a,b\n1,x"y\n2,"z"w\n');
   assert.equal(quirky.problems, undefined);
   assert.equal(quirky.rows, 2);
+});
+
+test("upkeep.gate names the fields: minRows, unique key, latest date not going backwards", () => {
+  const pkg = { resources: [{ name: "daily", path: "data/daily.csv" }], upkeep: { gate: { minRows: 100, resources: { daily: { key: "date", dateField: "date" } } } } };
+  assert.deepEqual(gateConfig(pkg, "data/daily.csv"), { minRows: 100, key: "date", dateField: "date" });
+  assert.deepEqual(gateConfig(pkg, "data/other.csv"), { minRows: 100 });
+  const series = (n, last) => "date,price\n" + Array.from({ length: n }, (_, i) => `2026-01-${String(i + 1).padStart(2, "0")},${i}`).join("\n") + (last ? `\n${last},9` : "") + "\n";
+  const dir = mkdtempSync(join(tmpdir(), "gate-cfg-"));
+  mkdirSync(join(dir, "data"));
+  writeFileSync(join(dir, "datapackage.json"), JSON.stringify(pkg));
+  writeFileSync(join(dir, "data/daily.csv"), series(20, "2026-03-01"));
+  const prev = summariseDir(dir);
+  assert.equal(prev["data/daily.csv"].latest, "2026-03-01");
+  assert.match(checkDataHealth(prev, null, { pkg }).errors[0], /21 rows, below the dataset's minimum of 100/);
+  const relaxed = structuredClone(pkg); delete relaxed.upkeep.gate.minRows;
+  assert.deepEqual(checkDataHealth(prev, prev, { pkg: relaxed }).errors, []);
+  // Latest date went backwards: the refresh lost the newest month.
+  writeFileSync(join(dir, "data/daily.csv"), series(20, "2026-02-01"));
+  const back = summariseDir(dir);
+  assert.match(checkDataHealth(back, prev, { pkg: relaxed }).errors.join("\n"), /latest date went backwards from 2026-03-01 to 2026-02-01/);
+  // Duplicate keys.
+  writeFileSync(join(dir, "data/daily.csv"), series(20, "2026-01-05"));
+  assert.match(checkDataHealth(summariseDir(dir), null, { pkg: relaxed }).errors.join("\n"), /1 row\(s\) repeat the key \(date\)/);
+  // A configured field that isn't in the header is itself a fault.
+  const wrong = { resources: [{ name: "daily", path: "data/daily.csv" }], upkeep: { gate: { key: "id", dateField: "when" } } };
+  const e = checkDataHealth(summariseDir(dir, { pkg: wrong }), null, { pkg: wrong }).errors.join("\n");
+  assert.match(e, /key field\(s\) id not in the header/);
+  assert.match(e, /date field when not in the header/);
+  // Without config nothing extra is parsed or reported.
+  assert.equal(summariseDir(dir, { pkg: {} })["data/daily.csv"].latest, undefined);
 });
 
 test("countCsvRows: quoted newlines, no trailing newline", () => {

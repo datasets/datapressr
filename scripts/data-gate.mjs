@@ -14,12 +14,12 @@
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { checkDataHealth, dataFilePaths, formatHealthTable, readPkg, resourcePaths, summariseBuffer, summariseDir } from "./data-health.mjs";
+import { checkDataHealth, dataFilePaths, formatHealthTable, gateConfig, readPkg, resourcePaths, summariseBuffer, summariseDir } from "./data-health.mjs";
 
 const git = (dir, args, opts = {}) => execFileSync("git", ["-C", dir, ...args], { encoding: opts.buffer ? "buffer" : "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1024 * 1024 * 1024 });
 
 /** Summaries of the data files at a git ref, keyed by path; null if the ref has no commit. */
-export function summariseRef(dir, ref, { dataDirs = ["data"] } = {}) {
+export function summariseRef(dir, ref, { dataDirs = ["data"], curPkg = null } = {}) {
   try { git(dir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]); } catch { return null; }
   let pkg = null;
   try { pkg = JSON.parse(git(dir, ["show", `${ref}:datapackage.json`])); } catch {}
@@ -34,7 +34,8 @@ export function summariseRef(dir, ref, { dataDirs = ["data"] } = {}) {
   for (const p of root.split("\n").filter(Boolean)) if (/\.(csv|tsv|geojson)$/i.test(p)) set.add(p);
   const files = {};
   for (const p of [...set].sort()) {
-    try { files[p] = summariseBuffer(git(dir, ["show", `${ref}:${p}`], { buffer: true }), p); }
+    const { key, dateField } = gateConfig(curPkg ?? pkg, p);
+    try { files[p] = summariseBuffer(git(dir, ["show", `${ref}:${p}`], { buffer: true }), p, { key, dateField }); }
     catch { /* listed in the old datapackage but not in the tree: nothing to compare */ }
   }
   return files;
@@ -43,7 +44,7 @@ export function summariseRef(dir, ref, { dataDirs = ["data"] } = {}) {
 export function runGate(dir, { base = "HEAD", minRatio, dataDirs = ["data"] } = {}) {
   const pkg = readPkg(dir);
   const cur = summariseDir(dir, { pkg, dataDirs });
-  const prev = summariseRef(dir, base, { dataDirs });
+  const prev = summariseRef(dir, base, { dataDirs, curPkg: pkg });
   const r = checkDataHealth(cur, prev, { pkg, minRatio });
   if (prev === null) r.warnings.unshift(`no ${base} commit to compare with: only the intrinsic checks ran`);
   return { ...r, files: cur, prev, paths: dataFilePaths(dir, pkg, { dataDirs }) };
