@@ -61,7 +61,7 @@ A Commons entry describes a dataset someone else maintains ([model](https://gith
 - **README: no h1.** No disclaimer or "Commons entry" note: who maintains the data goes in `datapackage.json` (`sources`, `homepage`), and any Commons-wide statement belongs in the site, not in each README (Rufus, 6 Dec). Start with a lede paragraph with a number and a date, the screenshot with a dated caption, then `What it's good for` (two concrete questions), `Getting the data` (links, sizes, licence) and `Caveats`.
 - **`datapackage.json`** carries `licenses` (`unknown` when the source states none, with a path to where we looked) and `sources`. Its `resources` point at the source's real files, with a labelled access page only when there is no single file. The `commons` block holds `type`, `access`, `status`, `core`, `cached`, `checked` and `screenshot`.
 - **Inclusion rules:** the data is free to get and has substance; the licence is stated or marked unknown; submitters say if they're affiliated; publisher copy is rewritten in our voice; no pricing or marketing links. A submission that fails gets a short stock reply.
-- **Publishing:** `./publish.sh <names>` in commons-datasets, then check each live page. Batches built this way have Rufus's standing yes (29 Nov). Watch the webhook cap (`datahub-next-x91`).
+- **Publishing:** `./publish.sh <names>` in commons-datasets, then check each live page. Batches built this way have Rufus's standing yes (29 Nov). No cap on entries: DataHub shares one webhook per repo (datahub-next#1023, 6 Dec).
 
 ## Pre-publish check
 
