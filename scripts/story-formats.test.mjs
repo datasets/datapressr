@@ -236,6 +236,7 @@ const needsPlot = { skip: !existsSync(join(STORY_MODULES, "@observablehq", "plot
 async function loadTemplate() {
   const ws = mkdtempSync(join(tmpdir(), "card-template-"));
   cpSync(TEMPLATE, join(ws, "t.mjs"));
+  cpSync(join(dirname(TEMPLATE), "signature.mjs"), join(ws, "signature.mjs"));
   symlinkSync(STORY_MODULES, join(ws, "node_modules"), "dir");
   return { t: await import(join(ws, "t.mjs")), ws };
 }

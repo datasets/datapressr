@@ -14,7 +14,7 @@ In the chart plan's existing purpose column, name the comparison the reader need
 
 ## The pattern
 
-A `<slug>-make-charts.mjs` next to the story. Start from [`make-charts-template.mjs`](make-charts-template.mjs) in this folder.
+A `<slug>-make-charts.mjs` next to the story. Start from [`make-charts-template.mjs`](make-charts-template.mjs) in this folder, and copy [`signature.mjs`](signature.mjs) beside it (the template imports it).
 
 - `import * as Plot from "@observablehq/plot"` and `import { JSDOM } from "jsdom"` — Plot needs a DOM; jsdom supplies one in Node.
 - `Plot.plot({ document, ... })`, then serialise with `.outerHTML`; if Plot wrapped the SVG in a `<figure>`, move its scoped `<style>` into the `<svg>` and add `xmlns`.
@@ -77,6 +77,7 @@ The house style is [chart-style.md](chart-style.md): one family (ink `#111827`, 
 - **Alt text states the finding with its values:** chart type, the claim, the start and end or high and low numbers ("Line chart: wind overtook coal in UK electricity in 2024, rising from 1% in 2000 to 30%"). Not "Chart of UK electricity". [checked: `chart-alt` fails empty, label-only or "chart of X" alt text; warns with no values]
 - **Link the data:** every story that shows charts links its frozen CSV. [checked: `chart-data-link`]
 - **Social cards** are built with `card()`, not by resizing a chart; see [formats.md](formats.md). [checked: `card-*`]
+- **Every chart and card carries the DataHub signature**, burned in bottom right: the DataHub mark, "DataHub", then the post's URL (`datahub.io/blog/<slug>`), quiet grey, the same as the interactive charts on datahub.io. `frame()` adds it in a strip under the chart and `card()` on the foot strip's last line, through [`signature.mjs`](signature.mjs); the URL defaults to `blogUrl(slug)`, so pass `url: blogUrl("<post slug>")` when the file slug differs. To sign SVGs already built or published, run `node skills/story/scripts/sign-images.mjs <package-dir> --slug <post-slug>` (cards have fixed sizes, so rebuild those). *Check: cropped to the plot and its foot, does the image still say it came from DataHub, and which page?* [checked: `signature`, always a FAIL, for every SVG in the package and every PNG through its same-name SVG]
 
 ## When not to use Plot
 

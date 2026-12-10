@@ -160,8 +160,11 @@ export function parseSvg(svg) {
   const width = vb.length === 4 && vb[2] ? vb[2] : Number(root.width) || 0;
   const height = vb.length === 4 && vb[3] ? vb[3] : Number(root.height) || 0;
   const texts = [], colours = [], gridYs = [], marks = [];
+  // The DataHub signature (signature.mjs, a <g data-dh-signature>): kept out of texts, colours and
+  // marks, so its light separator and black mark don't trip the chart checks; checkSignature reads it.
+  let signature = null;
   let titleEl = false, descEl = false;
-  const stack = [{ font: 16, fill: "#000000", stroke: null, color: "#000000", opacity: 1, group: 1, fillOp: 1, strokeOp: 1, x: 0, y: 0, aria: "", cls: "", weight: 400, hidden: false, anchor: "start" }];
+  const stack = [{ font: 16, fill: "#000000", stroke: null, color: "#000000", opacity: 1, group: 1, fillOp: 1, strokeOp: 1, x: 0, y: 0, aria: "", cls: "", weight: 400, hidden: false, anchor: "start", sig: false }];
   let cur = null; // open <text>
   const tags = /<!--[\s\S]*?-->|<style\b[\s\S]*?<\/style>|<(title|desc)\b[^>]*>[\s\S]*?<\/\1>|<(\/?)([\w:-]+)([^>]*?)(\/?)>|([^<]+)/g;
   for (const raw of svg.matchAll(tags)) {
@@ -176,7 +179,7 @@ export function parseSvg(svg) {
     const [, close, name, rest, self] = m;
     const tag = name.toLowerCase();
     if (close) {
-      if (tag === "text" && cur) { finishText(cur, texts); cur = null; }
+      if (tag === "text" && cur) { finishText(cur, cur.node.sig && signature ? signature.texts : texts); cur = null; }
       stack.pop();
       continue;
     }
@@ -206,9 +209,13 @@ export function parseSvg(svg) {
       weight: Number(String(prop(a, st, "font-weight") ?? "").replace("bold", "700")) || p.weight,
       hidden: p.hidden || prop(a, st, "display") === "none" || prop(a, st, "visibility") === "hidden",
       anchor: prop(a, st, "text-anchor") ?? p.anchor,
+      sig: p.sig || (tag === "g" && a["data-dh-signature"] != null),
     };
-    if (tag === "text") cur = { node, ax: node.x + lengthPx(a.x, font), ay: node.y + lengthPx(a.y, font), raw: "", lines: 0, sizes: [font], fills: [] };
+    if (tag === "g" && a["data-dh-signature"] != null && !p.sig) signature = { url: a["data-dh-signature"], strip: Number(a["data-dh-strip"]) || 0, mark: false, texts: [] };
+    if (node.sig && tag === "path" && signature) signature.mark = true;
+    if (tag === "text") cur = { node, ax: node.x + lengthPx(a.x, font), ay: node.y + lengthPx(a.y, font), raw: "", lines: 0, sizes: [font], fills: [], len: Number(a.textLength) || null };
     else if (tag === "tspan" && cur) { cur.lines++; cur.sizes.push(font); cur.raw += "\n"; }
+    else if (node.sig) { /* the signature: not chart content */ }
     else if (tag !== "svg" && tag !== "g" && !cur) {
       for (const k of ["fill", "stroke"]) {
         const v = prop(a, st, k);
@@ -224,7 +231,7 @@ export function parseSvg(svg) {
         if (c && !/axis|grid/.test(node.aria)) colours.push(c);
       }
     }
-    if (self || tag === "br") { if (tag === "text" && cur) { finishText(cur, texts); cur = null; } continue; }
+    if (self || tag === "br") { if (tag === "text" && cur) { finishText(cur, cur.node.sig && signature ? signature.texts : texts); cur = null; } continue; }
     stack.push(node);
   }
   const yTicks = texts.filter((t) => /y-axis tick label/.test(t.aria)).map((t) => t.y - t.size);
@@ -232,7 +239,7 @@ export function parseSvg(svg) {
   const framed = /\bdata-dp-frame\b/.test(svg.match(/<svg\b[^>]*>/)?.[0] ?? "");
   const accessibleName = titleEl || !!root["aria-label"] || !!root["aria-labelledby"];
   const card = svg.match(/<svg\b[^>]*\bdata-dp-card="([^"]*)"/)?.[1] ?? null;
-  return { width, height, texts, colours, marks, plotTop, framed, card, accessibleName, hasDesc: descEl, role: root.role ?? null, background: parseColour(styleOf(root.style).background) ?? "#ffffff" };
+  return { width, height, texts, colours, marks, plotTop, framed, card, accessibleName, signature, hasDesc: descEl, role: root.role ?? null, background: parseColour(styleOf(root.style).background) ?? "#ffffff" };
 }
 
 // Painted geometry: the fill and stroke each shape is drawn with (inherited from its groups),
@@ -257,7 +264,7 @@ function finishText(cur, texts) {
   texts.push({
     text, lines: Math.max(1, cur.lines), size: Math.min(...cur.sizes), x: cur.ax, y: cur.ay, anchor: n.anchor, longest,
     fill: n.fill ? (n.opacity < 1 ? blend(n.fill, n.opacity) : n.fill) : null,
-    weight: n.weight, aria: n.aria, classes: n.cls.trim().split(/\s+/), hidden: n.hidden,
+    weight: n.weight, aria: n.aria, classes: n.cls.trim().split(/\s+/), hidden: n.hidden, len: cur.len,
   });
 }
 
@@ -394,7 +401,8 @@ export function checkChartDesign(charts) {
   {
     const hits = [];
     for (const c of parsed.filter((c) => phoneShown(c.role))) {
-      const h = c.p.width ? (c.p.height * 360) / c.p.width : c.p.height;
+      const plotH = c.p.height - (c.p.signature?.strip ?? 0); // the signature strip is not the chart
+      const h = c.p.width ? (plotH * 360) / c.p.width : plotH;
       if (h > MOBILE_MAX_H) hits.push(tag(c, `${Math.round(h)} px tall at 360 px wide (max ${MOBILE_MAX_H}): trim rows or the window`));
     }
     out.push(summarise("chart-mobile-height", hits, `phone charts are at most ${MOBILE_MAX_H} px tall`, "warn"));
@@ -500,8 +508,8 @@ export function checkCards(cards) {
 
   each("card-self-contained", (c, t) => {
     const source = t.some((x) => x.classes.includes("dp-source") && /\bsources?\b/i.test(x.text));
-    const brand = t.some((x) => /datahub\.io/i.test(x.text));
-    const missing = [!source && "source line", !brand && "DataHub mark (datahub.io)"].filter(Boolean);
+    const brand = !!c.p.signature || t.some((x) => /datahub\.io/i.test(x.text));
+    const missing = [!source && "source line", !brand && "DataHub signature"].filter(Boolean);
     if (missing.length) return [`no ${missing.join(" or ")}: the card is screenshotted without its post`, "fail"];
     if (!t.some((x) => YEAR.test(x.text))) return ["no year or period in the card text", "warn"];
     return null;
@@ -520,4 +528,44 @@ export function checkCards(cards) {
     return low.length && low.slice(0, 4).join(", ");
   }, "card text and marks pass contrast");
   return out;
+}
+
+// --- The DataHub signature (skills/story/references/signature.mjs; factory-but.18) ----------
+// Every chart and card we publish carries the DataHub mark, "DataHub" and the page URL burned
+// in, bottom right, so a copy, crop or screenshot still credits DataHub. Always a FAIL: unlike
+// the design rules, there is no legacy exemption (published images are re-signed with
+// scripts/sign-images.mjs).
+
+export const SIGNATURE_URL = /^datahub\.io\/[\w.-]+\/[\w.-]+/;
+
+/**
+ * images: [{ path, svg, role: "desktop" | "mobile" | "only" | "card" }]. url, when given, is the
+ * page every signature must credit (datahub.io/blog/<slug>). Returns one result, id "signature".
+ */
+export function checkSignature(images, { url = null } = {}) {
+  const hits = [];
+  for (const im of images) {
+    const p = parseSvg(im.svg);
+    const s = p.signature;
+    if (!s) { hits.push(`${im.path}: no DataHub signature (mark, "DataHub", page URL); sign it with scripts/sign-images.mjs or rebuild with the template`); continue; }
+    const name = s.texts.find((t) => t.text === "DataHub");
+    const link = s.texts.find((t) => SIGNATURE_URL.test(t.text));
+    const missing = [!s.mark && "the DataHub mark", !name && '"DataHub"', !link && "the page URL"].filter(Boolean);
+    if (missing.length) { hits.push(`${im.path}: the signature lacks ${missing.join(", ")}`); continue; }
+    if (link.text !== s.url) hits.push(`${im.path}: the signature shows ${link.text} but is tagged ${s.url}`);
+    if (url && link.text !== url) hits.push(`${im.path}: the signature credits ${link.text}, not this post (${url})`);
+    const card = im.role === "card";
+    const k = p.width / 1080;
+    const size = Math.min(...s.texts.map((t) => t.size));
+    if (card ? size < CARD_MIN_TEXT * k - 0.05 : size * displayScale(p.width, im.role) < MIN_TEXT_PX - 0.05)
+      hits.push(`${im.path}: signature text is ${size} px, ${card ? `under ${CARD_MIN_TEXT} px on a card` : `${(size * displayScale(p.width, im.role)).toFixed(1)} px on ${im.role === "desktop" ? "desktop" : "a phone"} (min ${MIN_TEXT_PX})`}`);
+    const right = Math.max(...s.texts.map((t) => t.x + (t.len ?? textWidth(t))));
+    const base = Math.max(...s.texts.map((t) => t.y));
+    const edge = card ? CARD_SAFE : 0;
+    if (right > p.width - edge + 1 || base + size * 0.25 > p.height - edge + 1) hits.push(`${im.path}: the signature runs off the ${card ? `safe zone (outer ${CARD_SAFE} px)` : "canvas"}`);
+    else if (right < p.width * 0.8 || base < p.height * 0.75) hits.push(`${im.path}: the signature is not in the bottom-right corner`);
+  }
+  return hits.length
+    ? res("signature", false, "fail", `${hits.slice(0, 6).join("; ")}${hits.length > 6 ? `; +${hits.length - 6} more` : ""}`)
+    : res("signature", true, "fail", `${images.length} image(s) carry the DataHub signature${url ? ` crediting ${url}` : ""}`);
 }

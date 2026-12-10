@@ -92,7 +92,7 @@ Record the verdict with the reviewer's identity, the exact revision reviewed (co
 
 ### 3. Charts — *commit*
 
-`<slug>-make-charts.mjs` from `references/make-charts-template.mjs`, following `references/charting.md`. Implement exactly the approved chart plan. Annotations read their values from the data rows. Build twice and compare SHA-256; render the desktop SVG at 720 px and the mobile one at 326 px and look at both. Run `npm run story-check -- <dir>` (DataPressr) on the charts: no `chart-*` FAIL; fix each `chart-*` warning or record in the chart plan why it stands (e.g. a categorical chart with four hues).
+`<slug>-make-charts.mjs` from `references/make-charts-template.mjs` (with `references/signature.mjs` copied beside it), following `references/charting.md`. Implement exactly the approved chart plan. Annotations read their values from the data rows. Build twice and compare SHA-256; render the desktop SVG at 720 px and the mobile one at 326 px and look at both. Run `npm run story-check -- <dir>` (DataPressr) on the charts: no `chart-*` or `signature` FAIL (every image carries the DataHub signature crediting the post's URL); fix each `chart-*` warning or record in the chart plan why it stands (e.g. a categorical chart with four hues).
 
 Commit: `Story #N (<Title>): charts` — the `.mjs` and `.svg`s only.
 

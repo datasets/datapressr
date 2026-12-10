@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkStoryPackage, formatTable, packageImages } from "./story-check.mjs";
+import { signSvg, unsignSvg } from "../skills/story/references/signature.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const GOOD = join(here, "fixtures", "story-package");
@@ -39,8 +40,8 @@ test("images are read from Markdown, <img src> and <source srcSet>, mapped from 
 test("saboteur: a missing mobile SVG fails the image check", async () => {
   const dir = saboteur((d) => rmSync(join(d, "good-story-share-mobile.svg")));
   const results = await checkStoryPackage(dir);
-  // The 720px desktop chart is then also what phones get, at ~6px text.
-  assert.deepEqual(failing(results), ["images", "chart-text-size"]);
+  // The 720px desktop chart is then also what phones get, at ~6px text (its signature too).
+  assert.deepEqual(failing(results), ["images", "chart-text-size", "signature"]);
   assert.match(byId(results, "images").message, /good-story-share-mobile\.svg/);
 });
 
@@ -277,7 +278,8 @@ test("design: an older, unframed package gets design warnings, never new FAILs",
   const dir = saboteur((d) => {
     for (const f of ["good-story-share.svg", "good-story-share-mobile.svg", "good-story-growth.svg"]) {
       const p = join(d, f);
-      writeFileSync(p, readFileSync(p, "utf8").replace(' data-dp-frame="1"', "").replace(/fill="#4b5563"/g, 'fill="#9ca3af"').replace(/font-size="13"/g, 'font-size="9"'));
+      const old = unsignSvg(readFileSync(p, "utf8")).replace(' data-dp-frame="1"', "").replace(/fill="#4b5563"/g, 'fill="#9ca3af"').replace(/font-size="13"/g, 'font-size="9"');
+      writeFileSync(p, signSvg(old, { url: "datahub.io/blog/good-story", role: f.includes("mobile") ? "mobile" : f.includes("share") ? "desktop" : "only" }));
     }
   });
   const results = await checkStoryPackage(dir);
@@ -291,6 +293,7 @@ const STORY_MODULES = join(here, "..", "site", "stories", "node_modules");
 test("design: the chart template's frame() output passes every design check, desktop and mobile", { skip: !existsSync(join(STORY_MODULES, "@observablehq", "plot")) && "site/stories not installed" }, async () => {
   const ws = mkdtempSync(join(tmpdir(), "chart-template-"));
   cpSync(join(here, "..", "skills", "story", "references", "make-charts-template.mjs"), join(ws, "t.mjs"));
+  cpSync(join(here, "..", "skills", "story", "references", "signature.mjs"), join(ws, "signature.mjs"));
   symlinkSync(STORY_MODULES, join(ws, "node_modules"), "dir");
   const t = await import(join(ws, "t.mjs"));
   const rows = [2015, 2020, 2025].map((year, i) => ({ year, solar: [250, 850, 2779][i], wind: [830, 1590, 2713][i] }));

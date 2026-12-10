@@ -56,6 +56,10 @@
 //                card-safe-zone (nothing in the outer 48 px), card-hero (one hero number,
 //                >= 240 px, the largest text), card-self-contained (source line and datahub.io
 //                mark; warn without a year), card-contrast. Cards skip the chart-* checks
+//   signature    every SVG and PNG in the package (charts, switcher forms, cards) carries the DataHub
+//                signature: the mark, "DataHub" and datahub.io/blog/<slug> of this post, bottom right,
+//                legible on a phone (references/signature.mjs). A PNG passes through the SVG of the same
+//                name; a PNG without one fails. Photos (jpg, webp, gif) are exempt
 //   compare-scope  front matter `format: comparatron` only: the two-row table (Unit, Basis,
 //                Period, Denominator columns) has matching unit, basis and period and a
 //                stated denominator on both rows, on the same "per N" scale; with front matter
@@ -70,7 +74,7 @@ import { dirname, join, normalize, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkAsOf, checkNumbers, checkOpening, checkReproducible, checkSvgSanity, parseProse, splitFrontmatter, svgTexts, tokenizeNumbers } from "./lib/story.mjs";
 import { blankFrontmatter, checkMdx, mdxHazards, stripCode } from "./lib/validate-datapackage.mjs";
-import { checkCards, checkChartDesign } from "./lib/svg-design.mjs";
+import { checkCards, checkChartDesign, checkSignature } from "./lib/svg-design.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -461,6 +465,21 @@ export function chartRoles(localSvgs) {
   }));
 }
 
+// The signature gate: every SVG in the package, and every PNG through its same-name SVG, credits
+// this post. The post's slug comes from the README's datahub.io/blog/<slug>/_r/-/ image URLs.
+export function checkPackageSignature(dir, { charts, cards, images }) {
+  const slug = images.find((i) => i.slug)?.slug ?? null;
+  const read = (p) => readFileSync(join(dir, p), "utf8");
+  const svgs = [...charts.map(({ path, role }) => ({ path, role })), ...cards.map((path) => ({ path, role: "card" }))];
+  const pngs = [...new Set([...images.filter((i) => i.local?.endsWith(".png") && inPackage(dir, i.local)).map((i) => i.local), ...readdirSync(dir).filter((f) => f.endsWith(".png"))])];
+  const orphans = pngs.filter((p) => !svgs.some((s) => s.path === p.replace(/\.png$/, ".svg")));
+  if (!svgs.length && !orphans.length) return null;
+  const r = checkSignature(svgs.map((s) => ({ ...s, svg: read(s.path) })), { url: slug && `datahub.io/blog/${slug}` });
+  if (!orphans.length) return pngs.length && r.pass ? { ...r, message: `${r.message}, and ${pngs.length} PNG(s) through their SVGs` } : r;
+  const msg = `${orphans.join(", ")}: PNG with no SVG of the same name, so its signature can't be checked; render it from a signed SVG`;
+  return result("signature", false, r.pass ? msg : `${r.message}; ${msg}`);
+}
+
 const asWarning = (r) => (r.pass ? r : { ...r, severity: "warn" });
 
 // S4 in a throwaway copy, so the package itself is never written to.
@@ -512,6 +531,7 @@ export async function checkStoryPackage(packageDir, { build = false, notes = nul
     checkDataLink(md, links, cards),
     ...checkChartDesign(chartRoles(charts).map(({ path, role }) => ({ path, role, svg: readFileSync(join(dir, path), "utf8") }))),
     ...(cards.length ? checkCards(cards.map((path) => ({ path, svg: readFileSync(join(dir, path), "utf8") }))) : []),
+    checkPackageSignature(dir, { charts: chartRoles(allSvgs.filter((p) => !cards.includes(p))), cards, images }),
     checkCompareScope(md),
     checkScopeReview(dir, notes && resolve(notes)),
   ].filter(Boolean);

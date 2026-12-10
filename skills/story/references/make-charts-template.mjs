@@ -1,15 +1,17 @@
 // Template: regenerate the SVG charts embedded in <slug>.md.
 //   npm ci && node <slug>-make-charts.mjs
 //
-// Copy next to the story as <slug>-make-charts.mjs, set DATA and the chart blocks at
-// the bottom, delete what you don't use. Needs a scoped package.json with pinned
-// "@observablehq/plot" and "jsdom". See charting.md in this folder for the rules.
+// Copy next to the story as <slug>-make-charts.mjs, with signature.mjs beside it, set DATA
+// and the chart blocks at the bottom, delete what you don't use. Needs a scoped package.json
+// with pinned "@observablehq/plot" and "jsdom". See charting.md in this folder for the rules.
 //
 // Each chart is ONE spec built twice: desktop (720 px) and mobile (360 px, shown at
 // ~326 px on a phone). chart() wraps the Plot output in frame(): a takeaway title, a
 // subtitle with measure and unit, and a source line, all inside the SVG, plus <title>
-// and <desc> for screen readers. Colour roles are greys + one accent (C); type sizes
-// are in T. story-check's chart-* checks hold framed charts to these rules.
+// and <desc> for screen readers, and the DataHub signature (mark, "DataHub", the post's
+// URL) bottom right, so a copied or cropped chart still credits DataHub. Colour roles are
+// greys + one accent (C); type sizes are in T. story-check's chart-* and signature checks
+// hold framed charts to these rules.
 //
 // Social cards (1080x1350, 1080x1080, 1200x630) come from card(), or from chart() when
 // the spec carries `social` overrides; story-check's card-* checks hold them to the
@@ -22,8 +24,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { JSDOM } from "jsdom";
 import * as Plot from "@observablehq/plot";
+import { blogUrl, signature, signatureWidth, signSvg } from "./signature.mjs";
 
-export { Plot };
+export { Plot, blogUrl };
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Where the dataset's CSVs live, relative to this script. Adjust per project.
 const DATA = join(HERE, "..", "..", "datasets", "<collection>", "<dataset>", "data");
@@ -118,9 +121,10 @@ const setAll = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) el.s
 /**
  * Wrap a Plot figure in one standalone SVG: title, subtitle, the chart, notes and
  * source line, with <title>/<desc> and role="img" for screen readers.
- * id must be unique per SVG (e.g. "<slug>-<chart>-mobile").
+ * id must be unique per SVG (e.g. "<slug>-<chart>-mobile"). url is the page the signature
+ * credits: blogUrl(<the post's slug on datahub.io/blog>).
  */
-export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", mode }) {
+export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", mode, url }) {
   const t = T[mode];
   const plot = fig.tagName.toLowerCase() === "svg" ? fig : fig.querySelector("svg");
   if (plot !== fig) {
@@ -166,7 +170,7 @@ export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", 
   outer.appendChild(plot);
   const s = outer.outerHTML;
   if (/NaN|Infinity|undefined|=>/.test(s)) throw new Error(`${id}: NaN, Infinity, undefined or function source in the SVG`);
-  return s;
+  return signSvg(s, { url, role: mode });
 }
 
 /** Quiet axes: no tick marks, no axis line, no axis title (units go in the subtitle). */
@@ -176,11 +180,12 @@ const quietAxis = (t) => ({ label: null, tickSize: 0, fontSize: t.tick, color: C
  * Build one chart at both sizes from one spec. `plot(mode, t)` returns the Plot options
  * that differ by chart (marks, scales, ticks); this adds width, height, margins, type and
  * quiet axes. Gridlines are off: pass `y: { grid: true }` only when readers must read
- * values off the axis. Returns { desktop, mobile } SVG strings.
+ * values off the axis. url (default blogUrl(slug)) is the page the signature credits: pass
+ * blogUrl("<post slug>") when the file slug differs from the post's. Returns { desktop, mobile } SVG strings.
  */
-export function chart({ slug, name = "chart", title, subtitle, source, notes, alt, plot, height = {}, social }) {
+export function chart({ slug, name = "chart", title, subtitle, source, notes, alt, plot, height = {}, social, url = blogUrl(slug) }) {
   const out = {};
-  if (social) out.card = card({ slug, name: `${name}-card`, social, source, plot });
+  if (social) out.card = card({ slug, name: `${name}-card`, social, source, plot, url });
   for (const mode of ["desktop", "mobile"]) {
     const t = T[mode];
     const spec = plot(mode, t);
@@ -197,7 +202,7 @@ export function chart({ slug, name = "chart", title, subtitle, source, notes, al
       x: { ...quietAxis(t), ...spec.x },
       y: { ...quietAxis(t), ...spec.y },
     });
-    out[mode] = frame(fig, { id: `${slug}-${name}${mode === "mobile" ? "-mobile" : ""}`, title, subtitle, source, notes, alt, mode });
+    out[mode] = frame(fig, { id: `${slug}-${name}${mode === "mobile" ? "-mobile" : ""}`, title, subtitle, source, notes, alt, mode, url });
   }
   return out;
 }
@@ -250,9 +255,10 @@ const wordCount = (s) => String(s ?? "").split(/\s+/).filter((w) => /[\p{L}\p{N}
  * }
  * plot(mode, t) is optional and called with mode "social" and T.social: one chart, at
  * most three series, direct labels, no legend, at most one annotation. Use t.stroke for
- * lines and t.r for dots. The build throws when a rule is broken, so a card can't ship without them.
+ * lines and t.r for dots. url (default blogUrl(slug)) is the page the foot's DataHub signature
+ * credits. The build throws when a rule is broken, so a card can't ship without them.
  */
-export function card({ slug, name = "card", size = "portrait", social, source, plot }) {
+export function card({ slug, name = "card", size = "portrait", social, source, plot, url = blogUrl(slug) }) {
   const id = `${slug}-${name}`;
   if (!social) throw new Error(`${id}: a card needs social overrides { title, hero, heroLabel, subtitle, alt }: a card is not a resized chart`);
   const { title, hero, heroLabel = "", subtitle = "", alt } = social;
@@ -287,13 +293,16 @@ export function card({ slug, name = "card", size = "portrait", social, source, p
     put("dp-subtitle", subtitle, 40, C.muted, 400, 1.25, 24);
   }
 
-  // Foot strip: source (with its period) left, DataHub mark right, on the safe-zone edge.
+  // Foot strip: the source (with its period), then the DataHub signature on the safe-zone
+  // edge, bottom right. The signature shrinks to fit a long URL, never below 32 px at 1080.
   const fs = Math.ceil((s.source * W) / 1080); // 34 px at 1080 wide, 38 on the 1200 px link card
-  const markW = 10 * fs * 0.58 + 44;
-  const sourceLines = wrap(source, W - 2 * M - markW - 32, fs);
-  const footTop = H - M - (sourceLines.length - 1) * fs * 1.25 - fs - 26;
-  sourceLines.forEach((l, i) => texts.push({ cls: "dp-source", l, size: fs, fill: C.faint, weight: 400, x: M, y: H - M - (sourceLines.length - 1 - i) * fs * 1.25 }));
-  texts.push({ cls: "dp-mark", l: "datahub.io", size: fs, fill: C.ink, weight: 700, x: W - M, y: H - M, anchor: "end" });
+  const sigMin = Math.ceil((32 * W) / 1080);
+  const sig = Math.min(fs, Math.floor((fs * (W - 2 * M)) / signatureWidth(url, fs)));
+  if (sig < sigMin) throw new Error(`${id}: the signature URL ${url} is too long to fit the card at ${sigMin} px: the post slug needs to be about 30 characters or fewer`);
+  const sigTop = H - M - sig * 1.45; // ~18 px clear between the source descenders and the signature
+  const sourceLines = wrap(source, W - 2 * M, fs);
+  const footTop = sigTop - (sourceLines.length - 1) * fs * 1.25 - fs - 26;
+  sourceLines.forEach((l, i) => texts.push({ cls: "dp-source", l, size: fs, fill: C.faint, weight: 400, x: M, y: sigTop - (sourceLines.length - 1 - i) * fs * 1.25 }));
   if (y > footTop - 16) throw new Error(`${id}: the ${size} card overflows by ${Math.ceil(y - footTop + 16)} px; shorten the title or hero label${plot ? ", or drop the plot" : ""}`);
 
   let plotSvg = null;
@@ -330,16 +339,16 @@ export function card({ slug, name = "card", size = "portrait", social, source, p
   desc.textContent = alt;
   outer.append(titleEl, desc, setAll(document.createElementNS(ns, "rect"), { width: W, height: H, fill: C.bg }));
   outer.append(setAll(document.createElementNS(ns, "line"), { class: "dp-rule", x1: M, x2: W - M, y1: footTop, y2: footTop, stroke: C.grid, "stroke-width": 2 }));
-  outer.append(setAll(document.createElementNS(ns, "rect"), { class: "dp-mark", x: W - M - markW + 4, y: H - M - 27, width: 28, height: 28, rx: 6, fill: C.accent }));
   for (const tx of texts) {
     const e = setAll(document.createElementNS(ns, "text"), { class: tx.cls, x: tx.x, y: tx.y.toFixed(1), "font-size": tx.size, fill: tx.fill, "font-weight": tx.weight, ...(tx.anchor ? { "text-anchor": tx.anchor } : {}) });
     e.textContent = tx.l;
     outer.appendChild(e);
   }
   if (plotSvg) outer.appendChild(plotSvg);
-  const out = outer.outerHTML;
+  // The signature's baseline sits on the safe-zone edge (H - M), like the source line did.
+  const out = outer.outerHTML.replace(/<\/svg>$/, `${signature({ right: W - M, cy: H - M - sig * 0.35, size: sig, url })}</svg>`);
   if (/NaN|Infinity|undefined|=>/.test(out)) throw new Error(`${id}: NaN, Infinity, undefined or function source in the SVG`);
-  const words = [...out.matchAll(/<(?:text|tspan)\b[^>]*>([^<]*)/g)].reduce((n, m) => n + wordCount(m[1]), 0);
+  const words = [...out.replace(/<g class="dh-signature"[\s\S]*?<\/g>/, "").matchAll(/<(?:text|tspan)\b[^>]*>([^<]*)/g)].reduce((n, m) => n + wordCount(m[1]), 0);
   if (words > 40) throw new Error(`${id}: ${words} words on the card; at most 40 words (one claim, one comparison)`);
   return out;
 }
@@ -361,7 +370,7 @@ export function writeCard(dir, file, svg) {
 // --- Charts: run only when this file is executed, not imported -------------------
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  const SLUG = "<slug>";
+  const SLUG = "<slug>"; // the post's slug on datahub.io/blog: the charts' signature credits blogUrl(SLUG)
   const SOURCE = "Source: <publisher, dataset> · Chart: DataHub";
 
   // Chart 1: <the comparison in the post title>. One accent (the protagonist), greys
