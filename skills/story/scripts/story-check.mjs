@@ -474,7 +474,11 @@ export function checkPackageSignature(dir, { charts, cards, images }) {
   const pngs = [...new Set([...images.filter((i) => i.local?.endsWith(".png") && inPackage(dir, i.local)).map((i) => i.local), ...readdirSync(dir).filter((f) => f.endsWith(".png"))])];
   const orphans = pngs.filter((p) => !svgs.some((s) => s.path === p.replace(/\.png$/, ".svg")));
   if (!svgs.length && !orphans.length) return null;
-  const r = checkSignature(svgs.map((s) => ({ ...s, svg: read(s.path) })), { url: slug && `datahub.io/blog/${slug}` });
+  let r = checkSignature(svgs.map((s) => ({ ...s, svg: read(s.path) })), { url: slug && `datahub.io/blog/${slug}` });
+  // No datahub.io/blog/<slug>/_r/-/ URL in the README to name the post: at least every image must credit one page.
+  const urls = new Set(svgs.map((s) => read(s.path).match(/\sdata-dh-signature="([^"]*)"/)?.[1]).filter(Boolean));
+  if (!slug && urls.size > 1) r = result("signature", false, `the images credit ${urls.size} different pages (${[...urls].join(", ")}); one post, one URL`);
+  else if (!slug && r.pass) r = { ...r, message: `${r.message} (${[...urls][0] ?? "no page"}; the README has no datahub.io/blog/<slug>/_r/-/ image URL to confirm the post)` };
   if (!orphans.length) return pngs.length && r.pass ? { ...r, message: `${r.message}, and ${pngs.length} PNG(s) through their SVGs` } : r;
   const msg = `${orphans.join(", ")}: PNG with no SVG of the same name, so its signature can't be checked; render it from a signed SVG`;
   return result("signature", false, r.pass ? msg : `${r.message}; ${msg}`);

@@ -212,7 +212,8 @@ export function parseSvg(svg) {
       sig: p.sig || (tag === "g" && a["data-dh-signature"] != null),
     };
     if (tag === "g" && a["data-dh-signature"] != null && !p.sig) signature = { url: a["data-dh-signature"], strip: Number(a["data-dh-strip"]) || 0, mark: false, texts: [] };
-    if (node.sig && tag === "path" && signature) signature.mark = true;
+    if (node.sig && tag === "path" && signature && !node.hidden && node.group > 0.5) signature.mark = true;
+    if (node.sig && nested && signature) signature.markX = node.x;
     if (tag === "text") cur = { node, ax: node.x + lengthPx(a.x, font), ay: node.y + lengthPx(a.y, font), raw: "", lines: 0, sizes: [font], fills: [], len: Number(a.textLength) || null };
     else if (tag === "tspan" && cur) { cur.lines++; cur.sizes.push(font); cur.raw += "\n"; }
     else if (node.sig) { /* the signature: not chart content */ }
@@ -239,7 +240,8 @@ export function parseSvg(svg) {
   const framed = /\bdata-dp-frame\b/.test(svg.match(/<svg\b[^>]*>/)?.[0] ?? "");
   const accessibleName = titleEl || !!root["aria-label"] || !!root["aria-labelledby"];
   const card = svg.match(/<svg\b[^>]*\bdata-dp-card="([^"]*)"/)?.[1] ?? null;
-  return { width, height, texts, colours, marks, plotTop, framed, card, accessibleName, signature, hasDesc: descEl, role: root.role ?? null, background: parseColour(styleOf(root.style).background) ?? "#ffffff" };
+  const origin = vb.length === 4 && vb[2] ? [vb[0] || 0, vb[1] || 0] : [0, 0];
+  return { width, height, origin, texts, colours, marks, plotTop, framed, card, accessibleName, signature, hasDesc: descEl, role: root.role ?? null, background: parseColour(styleOf(root.style).background) ?? "#ffffff" };
 }
 
 // Painted geometry: the fill and stroke each shape is drawn with (inherited from its groups),
@@ -548,8 +550,10 @@ export function checkSignature(images, { url = null } = {}) {
     const p = parseSvg(im.svg);
     const s = p.signature;
     if (!s) { hits.push(`${im.path}: no DataHub signature (mark, "DataHub", page URL); sign it with scripts/sign-images.mjs or rebuild with the template`); continue; }
-    const name = s.texts.find((t) => t.text === "DataHub");
-    const link = s.texts.find((t) => SIGNATURE_URL.test(t.text));
+    // Hidden or see-through text doesn't count (a transform is not parsed: don't scale the group).
+    const shown = s.texts.filter((t) => !t.hidden && t.fill && t.fill !== p.background && contrastRatio(t.fill, p.background) >= 1.5);
+    const name = shown.find((t) => t.text === "DataHub");
+    const link = shown.find((t) => SIGNATURE_URL.test(t.text));
     const missing = [!s.mark && "the DataHub mark", !name && '"DataHub"', !link && "the page URL"].filter(Boolean);
     if (missing.length) { hits.push(`${im.path}: the signature lacks ${missing.join(", ")}`); continue; }
     if (link.text !== s.url) hits.push(`${im.path}: the signature shows ${link.text} but is tagged ${s.url}`);
@@ -559,10 +563,13 @@ export function checkSignature(images, { url = null } = {}) {
     const size = Math.min(...s.texts.map((t) => t.size));
     if (card ? size < CARD_MIN_TEXT * k - 0.05 : size * displayScale(p.width, im.role) < MIN_TEXT_PX - 0.05)
       hits.push(`${im.path}: signature text is ${size} px, ${card ? `under ${CARD_MIN_TEXT} px on a card` : `${(size * displayScale(p.width, im.role)).toFixed(1)} px on ${im.role === "desktop" ? "desktop" : "a phone"} (min ${MIN_TEXT_PX})`}`);
-    const right = Math.max(...s.texts.map((t) => t.x + (t.len ?? textWidth(t))));
-    const base = Math.max(...s.texts.map((t) => t.y));
+    // Positions relative to the viewBox origin; the mark is the left end of the line.
+    const [ox, oy] = p.origin;
+    const right = Math.max(...s.texts.map((t) => t.x + (t.len ?? textWidth(t)))) - ox;
+    const left = Math.min(s.markX ?? Infinity, ...s.texts.map((t) => t.x)) - ox;
+    const base = Math.max(...s.texts.map((t) => t.y)) - oy;
     const edge = card ? CARD_SAFE : 0;
-    if (right > p.width - edge + 1 || base + size * 0.25 > p.height - edge + 1) hits.push(`${im.path}: the signature runs off the ${card ? `safe zone (outer ${CARD_SAFE} px)` : "canvas"}`);
+    if (left < edge - 1 || right > p.width - edge + 1 || base + size * 0.25 > p.height - edge + 1) hits.push(`${im.path}: the signature runs off the ${card ? `safe zone (outer ${CARD_SAFE} px)` : "canvas"}`);
     else if (right < p.width * 0.8 || base < p.height * 0.75) hits.push(`${im.path}: the signature is not in the bottom-right corner`);
   }
   return hits.length

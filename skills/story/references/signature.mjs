@@ -8,8 +8,9 @@
 //   signature({ right, cy, size, url })                     // the <g> alone, for fixed-size cards
 //
 // Copy this file next to <slug>-make-charts.mjs (the template and compare-template import it).
-// Dependency-free. No text measuring in Node, so each text carries textLength: the browser fits it
-// to the width computed here, and the layout holds in any font. story-check fails a chart or card
+// Dependency-free. No text measuring in Node, so each text carries textLength with
+// lengthAdjust="spacingAndGlyphs": the browser fits it to the width computed here, squeezing a wider
+// fallback font rather than overlapping its letters, so the layout holds in any font. story-check fails a chart or card
 // without the signature (svg-design.mjs, check "signature"). Re-sign published SVGs with
 // scripts/sign-images.mjs.
 
@@ -69,7 +70,7 @@ export function signature({ right, cy, size = 12, url, family = SIGNATURE.family
   for (const p of parts) {
     const w = textWidth(p.s, size, p.weight);
     x -= w;
-    texts.unshift(`<text x="${n(x)}" y="${n(base)}" font-size="${size}" font-weight="${p.weight}" fill="${p.fill}" textLength="${n(w)}" lengthAdjust="spacing">${esc(p.s)}</text>`);
+    texts.unshift(`<text x="${n(x)}" y="${n(base)}" font-size="${size}" font-weight="${p.weight}" fill="${p.fill}" textLength="${n(w)}" lengthAdjust="spacingAndGlyphs">${esc(p.s)}</text>`);
     x -= g;
   }
   const mark = `<svg x="${n(x - m)}" y="${n(cy - m / 2)}" width="${n(m)}" height="${n(m)}" viewBox="0 0 100 100"><rect width="100" height="100" fill="#000000"/><path fill="#ffffff" d="${MARK_PATH}"/></svg>`;
@@ -97,14 +98,17 @@ export function signatureSize(width, role = "only") {
 const ROOT = /<svg\b[^>]*>/;
 const attr = (tag, k) => tag.match(new RegExp(`\\s${k}\\s*=\\s*["']([^"']*)["']`))?.[1];
 const setAttr = (tag, k, v) => (attr(tag, k) != null ? tag.replace(new RegExp(`(\\s${k}\\s*=\\s*["'])[^"']*(["'])`), `$1${v}$2`) : tag.replace(/^<svg\b/, `<svg ${k}="${v}"`));
-const GROUP = /<g class="dh-signature"[^>]*>[\s\S]*?<\/g>/;
+// A signature group, in any attribute order or quoting (it holds no nested <g>).
+const GROUP = /<g\b[^>]*\sdata-dh-signature\s*=[^>]*>[\s\S]*?<\/g>/;
+const STRIP = /\sdata-dh-strip\s*=\s*["']([\d.]+)["']/;
+const UNITS = /^\s*[\d.]+\s*(px)?\s*$/; // unitless or px: anything else (cm, em, %) is not grown
 
 /** The root's viewBox [x, y, w, h], from viewBox or numeric width/height. */
 function viewBoxOf(tag) {
   const vb = (attr(tag, "viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
   if (vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0) return vb;
   const w = parseFloat(attr(tag, "width")), h = parseFloat(attr(tag, "height"));
-  if (w > 0 && h > 0 && !/%/.test(attr(tag, "width") + attr(tag, "height"))) return [0, 0, w, h];
+  if (w > 0 && h > 0 && UNITS.test(attr(tag, "width")) && UNITS.test(attr(tag, "height"))) return [0, 0, w, h];
   throw new Error("signSvg: the root <svg> needs a viewBox or numeric width and height");
 }
 
@@ -113,18 +117,19 @@ function growRoot(svg, dh) {
   let tag = svg.match(ROOT)[0];
   const [x, y, w, h] = viewBoxOf(tag);
   const hAttr = attr(tag, "height");
-  if (hAttr != null && /^[\d.]+(px)?$/.test(hAttr.trim())) tag = setAttr(tag, "height", n(parseFloat(hAttr) + dh * (parseFloat(hAttr) / h)));
+  if (hAttr != null && !UNITS.test(hAttr) && !/%/.test(hAttr)) throw new Error(`signSvg: can't grow a root height in "${hAttr}"; use px or a viewBox`);
+  if (hAttr != null && UNITS.test(hAttr)) tag = setAttr(tag, "height", n(parseFloat(hAttr) + dh * (parseFloat(hAttr) / h)));
   tag = setAttr(tag, "viewBox", `${n(x)} ${n(y)} ${n(w)} ${n(h + dh)}`);
   return svg.replace(ROOT, tag);
 }
 
-/** Remove a strip signature added by signSvg (and the strip). Leaves other SVGs unchanged. */
+/** Remove a strip signature added by signSvg (and the strip). Leaves other SVGs, and signatures
+ * drawn inside a card (no strip), unchanged. */
 export function unsignSvg(svg) {
   const g = svg.match(GROUP);
-  if (!g) return svg;
-  const strip = Number(g[0].match(/data-dh-strip="([\d.]+)"/)?.[1] ?? 0);
-  const out = svg.replace(GROUP, "");
-  return strip ? growRoot(out, -strip) : out;
+  const strip = Number(g?.[0].match(STRIP)?.[1] ?? 0);
+  if (!strip) return svg;
+  return growRoot(svg.replace(GROUP, ""), -strip);
 }
 
 /**
@@ -134,12 +139,13 @@ export function unsignSvg(svg) {
  * opts: url (required), role ("desktop" | "mobile" | "only", for the size), size (override), bg.
  */
 export function signSvg(svg, { url, role = "only", size, bg = "#ffffff" } = {}) {
-  const clean = unsignSvg(svg);
-  const tag = clean.match(ROOT)?.[0];
+  const tag = svg.match(ROOT)?.[0];
   if (!tag) throw new Error("signSvg: no <svg> root");
   if (/\sdata-dp-card=/.test(tag)) throw new Error("signSvg: this is a social card (fixed size); rebuild it with card() or compare(), which draw the signature inside");
-  if (GROUP.test(clean)) throw new Error("signSvg: the SVG already carries a signature drawn inside it");
-  const [x, y, w, h] = viewBoxOf(tag);
+  const own = svg.match(GROUP)?.[0];
+  if (own && !STRIP.test(own)) throw new Error("signSvg: the SVG already carries a signature drawn inside it");
+  const clean = unsignSvg(svg);
+  const [x, y, w, h] = viewBoxOf(clean.match(ROOT)[0]); // after unsigning: the chart alone
   const s = size ?? signatureSize(w, role);
   const pad = Math.max(8, s * 0.75);
   const stripH = Math.round(s * 2.4);

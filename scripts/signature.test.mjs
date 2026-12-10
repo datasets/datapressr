@@ -108,7 +108,7 @@ test("checkSignature: a signed chart passes; unsigned, wrong page, too small or 
   // A desktop-sized signature on a chart that phones also get renders at 5 px.
   assert.match(sig(signSvg(chartSvg(), { url: URL, role: "desktop" }), "only").message, /on a phone/);
   // The signature group dropped at the top left.
-  const top = chartSvg().replace("</svg>", `${signature({ right: 200, cy: 20, size: 12, url: URL })}</svg>`);
+  const top = chartSvg().replace("</svg>", `${signature({ right: 400, cy: 20, size: 12, url: URL })}</svg>`);
   assert.match(sig(top).message, /bottom-right/);
   // A group with the attribute but no mark or name.
   const fake = chartSvg().replace("</svg>", `<g class="dh-signature" data-dh-signature="${URL}"><text x="600" y="390" font-size="12">${URL}</text></g></svg>`);
@@ -121,6 +121,31 @@ test("the signature stays out of the other chart checks: its pale separator and 
   // The strip doesn't count towards the phone height limit.
   const tall = chartSvg(360, 555);
   assert.equal(byId(checkChartDesign([{ path: "m.svg", svg: signSvg(tall, { url: URL, role: "mobile" }), role: "mobile" }]), "chart-mobile-height").pass, true);
+});
+
+test("Codex review: hidden, clipped-left and off-origin signatures are judged by what is drawn", () => {
+  const ok = signSvg(chartSvg(), { url: URL, role: "desktop" });
+  for (const hide of ['display="none"', 'visibility="hidden"', 'opacity="0"']) {
+    assert.match(sig(ok.replace('aria-hidden="true"', `aria-hidden="true" ${hide}`)).message, /lacks/, hide);
+  }
+  // A URL so long the line runs off the left edge.
+  const long = signSvg(chartSvg(), { url: `datahub.io/blog/${"w".repeat(100)}`, role: "desktop" });
+  assert.match(sig(long, "desktop", null).message, /runs off/);
+  // A viewBox that doesn't start at 0,0 is fine.
+  const shifted = chartSvg().replace('viewBox="0 0 720 400"', 'viewBox="100 100 720 400"');
+  assert.equal(sig(signSvg(shifted, { url: URL, role: "desktop" })).pass, true);
+});
+
+test("Codex review: re-signing finds the group in any attribute order; inline signatures and physical units are refused", () => {
+  const once = signSvg(chartSvg(), { url: URL, role: "desktop" });
+  const reordered = once.replace('<g class="dh-signature" data-dh-signature', "<g id=\"credit\" class='dh-signature' data-dh-signature");
+  assert.equal((signSvg(reordered, { url: URL, role: "desktop" }).match(/data-dh-signature=/g) ?? []).length, 1);
+  const inline = chartSvg().replace("</svg>", `${signature({ right: 700, cy: 380, size: 12, url: URL })}</svg>`);
+  assert.equal(unsignSvg(inline), inline);
+  assert.throws(() => signSvg(inline, { url: URL }), /drawn inside/);
+  assert.throws(() => signSvg(`<svg width="20cm" height="10cm"></svg>`, { url: URL }), /viewBox/);
+  assert.throws(() => signSvg(`<svg width="20cm" height="10cm" viewBox="0 0 200 100"></svg>`, { url: URL }), /px or a viewBox/);
+  assert.doesNotThrow(() => signSvg(`<svg width="100%" viewBox="0 0 200 100"></svg>`, { url: URL }));
 });
 
 // --- story-check gate -------------------------------------------------------------------------------
@@ -155,6 +180,32 @@ test("story-check: a PNG passes through its signed SVG; a PNG with no SVG fails;
   r = byId(await checkStoryPackage(dir), "signature");
   assert.equal(r.pass, false);
   assert.match(r.message, /orphan\.png: PNG with no SVG/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("story-check: with no datahub.io/blog URL in the README, all images must still credit one page", async () => {
+  const dir = copyGood();
+  const readme = join(dir, "README.md");
+  writeFileSync(readme, readFileSync(readme, "utf8").replace(/https:\/\/datahub\.io\/blog\/good-story\/_r\/-\//g, "./"));
+  let r = byId(await checkStoryPackage(dir), "signature");
+  assert.equal(r.pass, true, r.message);
+  assert.match(r.message, /no datahub\.io\/blog\/<slug>/);
+  const p = join(dir, "good-story-growth.svg");
+  writeFileSync(p, signSvg(readFileSync(p, "utf8"), { url: blogUrl("another-post"), role: "only" }));
+  r = byId(await checkStoryPackage(dir), "signature");
+  assert.equal(r.pass, false);
+  assert.match(r.message, /2 different pages/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("sign-images flags a PNG beside an SVG it signs as stale, and exits 1", () => {
+  const dir = copyGood();
+  const p = join(dir, "good-story-growth.svg");
+  writeFileSync(p, unsignSvg(readFileSync(p, "utf8")));
+  writeFileSync(join(dir, "good-story-growth.png"), "old");
+  const run = spawnSync(process.execPath, [SIGN, dir, "--slug", "good-story"], { encoding: "utf8" });
+  assert.equal(run.status, 1);
+  assert.match(run.stdout, /stale {4}good-story-growth\.png/);
   rmSync(dir, { recursive: true, force: true });
 });
 

@@ -348,7 +348,7 @@ export function card({ slug, name = "card", size = "portrait", social, source, p
   // The signature's baseline sits on the safe-zone edge (H - M), like the source line did.
   const out = outer.outerHTML.replace(/<\/svg>$/, `${signature({ right: W - M, cy: H - M - sig * 0.35, size: sig, url })}</svg>`);
   if (/NaN|Infinity|undefined|=>/.test(out)) throw new Error(`${id}: NaN, Infinity, undefined or function source in the SVG`);
-  const words = [...out.replace(/<g class="dh-signature"[\s\S]*?<\/g>/, "").matchAll(/<(?:text|tspan)\b[^>]*>([^<]*)/g)].reduce((n, m) => n + wordCount(m[1]), 0);
+  const words = [...out.replace(/<g\b[^>]*\sdata-dh-signature=[\s\S]*?<\/g>/, "").matchAll(/<(?:text|tspan)\b[^>]*>([^<]*)/g)].reduce((n, m) => n + wordCount(m[1]), 0);
   if (words > 40) throw new Error(`${id}: ${words} words on the card; at most 40 words (one claim, one comparison)`);
   return out;
 }

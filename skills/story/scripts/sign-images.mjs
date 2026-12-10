@@ -9,9 +9,9 @@
 // sibling on desktop, any other on every screen). Re-running replaces the strip, so it is safe to
 // repeat. Social cards (data-dp-card) have fixed sizes: they are listed, not changed, and need a
 // rebuild with the template's card() or compare(). --check writes nothing and exits 1 if any SVG
-// would change. A package rebuilt later with an old *-make-charts.mjs loses the signature; story-check
-// then fails it, so update that script's template (frame() signs) before rebuilding.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+// would change. It also exits 1 when a signed SVG has a PNG beside it: re-render that PNG. A package
+// rebuilt later with an old *-make-charts.mjs loses the signature; story-check then fails it, so update that script's template (frame() signs) before rebuilding.
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -19,11 +19,11 @@ import { blogUrl, signSvg } from "../references/signature.mjs";
 
 const isCard = (svg) => /<svg\b[^>]*\sdata-dp-card=/.test(svg.slice(0, 4000));
 
-/** Sign every chart SVG in dir. Returns { signed, unchanged, cards } (file names). */
+/** Sign every chart SVG in dir. Returns { signed, unchanged, cards, pngs } (file names; pngs are now stale). */
 export function signPackage(dir, { url, check = false }) {
   const files = readdirSync(dir).filter((f) => f.endsWith(".svg")).sort();
   const set = new Set(files);
-  const out = { signed: [], unchanged: [], cards: [] };
+  const out = { signed: [], unchanged: [], cards: [], pngs: [] };
   for (const f of files) {
     const svg = readFileSync(join(dir, f), "utf8");
     if (isCard(svg)) { out.cards.push(f); continue; }
@@ -32,6 +32,8 @@ export function signPackage(dir, { url, check = false }) {
     if (signed === svg) { out.unchanged.push(f); continue; }
     if (!check) writeFileSync(join(dir, f), signed);
     out.signed.push(f);
+    // story-check passes a PNG through its same-name SVG, so a PNG left over from before is stale.
+    if (existsSync(join(dir, f.replace(/\.svg$/, ".png")))) out.pngs.push(f.replace(/\.svg$/, ".png"));
   }
   return out;
 }
@@ -48,8 +50,9 @@ export function main(args) {
   const r = signPackage(resolve(dir), { url, check });
   console.log(`${check ? "would sign" : "signed"} ${r.signed.length}, already signed ${r.unchanged.length}, crediting ${url}`);
   for (const f of r.signed) console.log(`  ${check ? "unsigned" : "signed"}  ${f}`);
+  for (const f of r.pngs) console.log(`  stale    ${f}: its SVG changed; re-render it from the signed SVG (story-check can't see inside a PNG)`);
   for (const f of r.cards) console.log(`  card     ${f}: fixed size, rebuild it with card() or compare() to sign it`);
-  return check && r.signed.length ? 1 : 0;
+  return (check && r.signed.length) || r.pngs.length ? 1 : 0;
 }
 
 const isEntryPoint = (() => {
