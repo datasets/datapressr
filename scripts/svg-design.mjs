@@ -565,6 +565,7 @@ export function checkSignature(images, { url = null } = {}) {
       hits.push(`${im.path}: signature text is ${size} px, ${card ? `under ${CARD_MIN_TEXT} px on a card` : `${(size * displayScale(p.width, im.role)).toFixed(1)} px on ${im.role === "desktop" ? "desktop" : "a phone"} (min ${MIN_TEXT_PX})`}`);
     // Positions relative to the viewBox origin; the mark is the left end of the line.
     const [ox, oy] = p.origin;
+    if (s.texts.some((t) => t.anchor !== "start")) hits.push(`${im.path}: the signature's text is anchored "${s.texts.find((t) => t.anchor !== "start").anchor}" (inherited), so it overlaps; re-sign it`);
     const right = Math.max(...s.texts.map((t) => t.x + (t.len ?? textWidth(t)))) - ox;
     const left = Math.min(s.markX ?? Infinity, ...s.texts.map((t) => t.x)) - ox;
     const base = Math.max(...s.texts.map((t) => t.y)) - oy;

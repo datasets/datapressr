@@ -51,11 +51,16 @@ export function signatureWidth(url, size) {
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const n = (v) => String(Math.round(v * 10) / 10);
 
+// Squeeze the text at most this much (textLength, spacingAndGlyphs) to fit a long URL in `maxWidth`.
+const MAX_SQUEEZE = 0.85;
+
 /**
- * The signature as an SVG <g>, its URL ending at x = `right`, centred on y = `cy`.
+ * The signature as an SVG <g>, its URL ending at x = `right`, centred on y = `cy`. With `maxWidth`,
+ * a line wider than that is squeezed to fit (to 85%; it throws beyond that). `stacked` sets it on
+ * two right-aligned lines, the mark and "DataHub" over the URL, for a long URL on a narrow chart.
  * `strip` ({ x, y, w, h, fill }) paints a background band under it (signSvg uses this).
  */
-export function signature({ right, cy, size = 12, url, family = SIGNATURE.family, strip }) {
+export function signature({ right, cy, size = 12, url, family = SIGNATURE.family, strip, maxWidth = Infinity, stacked = false }) {
   if (!/^datahub\.io\/\S+/.test(url ?? "")) throw new Error(`signature: url must be a datahub.io page, e.g. "datahub.io/blog/<slug>" (got ${url})`);
   const g = SIGNATURE.gap * size;
   const m = SIGNATURE.mark * size;
@@ -65,18 +70,35 @@ export function signature({ right, cy, size = 12, url, family = SIGNATURE.family
     { s: "DataHub", fill: SIGNATURE.name, weight: 500 },
   ];
   const base = cy + size * 0.35; // the x-height sits on the mark's centre line
-  let x = right;
+  const text = (p, x, y, w) => `<text x="${n(x)}" y="${n(y)}" font-size="${size}" font-weight="${p.weight}" fill="${p.fill}" textLength="${n(w)}" lengthAdjust="spacingAndGlyphs">${esc(p.s)}</text>`;
   const texts = [];
-  for (const p of parts) {
-    const w = textWidth(p.s, size, p.weight);
-    x -= w;
-    texts.unshift(`<text x="${n(x)}" y="${n(base)}" font-size="${size}" font-weight="${p.weight}" fill="${p.fill}" textLength="${n(w)}" lengthAdjust="spacingAndGlyphs">${esc(p.s)}</text>`);
+  let x = right;
+  if (stacked) {
+    // Line 1: mark and "DataHub", line 2: the URL, both ending at `right`; cy is line 1's centre.
+    const wu = textWidth(url, size) * Math.min(1, maxWidth / textWidth(url, size));
+    if (wu / textWidth(url, size) < MAX_SQUEEZE) throw new Error(`signature: ${url} is too long for ${Math.round(maxWidth)} px at ${size} px, even on its own line`);
+    texts.push(text(parts[0], right - wu, base + size * 1.4, wu));
+    const wn = textWidth("DataHub", size, 500);
+    x -= wn;
+    texts.unshift(text(parts[2], x, base, wn));
     x -= g;
+  } else {
+    const natural = parts.reduce((t, p) => t + textWidth(p.s, size, p.weight), 0);
+    const squeeze = Math.min(1, (maxWidth - m - 3 * g) / natural);
+    if (squeeze < MAX_SQUEEZE) throw new Error(`signature: ${url} is too long for ${Math.round(maxWidth)} px at ${size} px`);
+    for (const p of parts) {
+      const w = textWidth(p.s, size, p.weight) * squeeze;
+      x -= w;
+      texts.unshift(text(p, x, base, w));
+      x -= g;
+    }
   }
   const mark = `<svg x="${n(x - m)}" y="${n(cy - m / 2)}" width="${n(m)}" height="${n(m)}" viewBox="0 0 100 100"><rect width="100" height="100" fill="#000000"/><path fill="#ffffff" d="${MARK_PATH}"/></svg>`;
   const band = strip ? `<rect x="${n(strip.x)}" y="${n(strip.y)}" width="${n(strip.w)}" height="${n(strip.h)}" fill="${strip.fill ?? "#ffffff"}"/>` : "";
   const stripAttr = strip ? ` data-dh-strip="${n(strip.h)}"` : "";
-  return `<g class="dh-signature" ${SIGNATURE_ATTR}="${esc(url)}"${stripAttr} font-family="${esc(family)}" aria-hidden="true">${band}${mark}${texts.join("")}</g>`;
+  // Reset what a chart's root can pass down (Plot sets text-anchor="middle" on its <svg>).
+  const reset = `text-anchor="start" letter-spacing="0" word-spacing="0" font-style="normal" dominant-baseline="auto"`;
+  return `<g class="dh-signature" ${SIGNATURE_ATTR}="${esc(url)}"${stripAttr} font-family="${esc(family)}" ${reset} aria-hidden="true">${band}${mark}${texts.join("")}</g>`;
 }
 
 // Device widths the story checks assume (svg-design.mjs): a desktop column of 720 px and a phone
@@ -148,8 +170,14 @@ export function signSvg(svg, { url, role = "only", size, bg = "#ffffff" } = {}) 
   const [x, y, w, h] = viewBoxOf(clean.match(ROOT)[0]); // after unsigning: the chart alone
   const s = size ?? signatureSize(w, role);
   const pad = Math.max(8, s * 0.75);
-  const stripH = Math.round(s * 2.4);
-  const g = signature({ right: x + w - pad, cy: y + h + s * 1.1, size: s, url, strip: { x, y: y + h, w, h: stripH, fill: bg } });
+  // One line; on two (mark and name over the URL) when the URL is too long for the chart's width.
+  const sign = (stacked) => {
+    const stripH = Math.round(s * (stacked ? 3.8 : 2.4));
+    return { stripH, g: signature({ right: x + w - pad, cy: y + h + s * 1.1, size: s, url, maxWidth: w - 2 * pad, stacked, strip: { x, y: y + h, w, h: stripH, fill: bg } }) };
+  };
+  let line;
+  try { line = sign(false); } catch { line = sign(true); }
+  const { stripH, g } = line;
   const end = clean.lastIndexOf("</svg>");
   return growRoot(clean.slice(0, end) + g + clean.slice(end), stripH);
 }

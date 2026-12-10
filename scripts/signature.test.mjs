@@ -71,6 +71,28 @@ test("signSvg refuses social cards and non-datahub.io URLs", () => {
   assert.throws(() => signSvg(chartSvg(), {}), /datahub\.io/);
 });
 
+test("live review: a Plot root's text-anchor can't move the signature; a long URL is squeezed to fit a phone chart", () => {
+  const plotRoot = chartSvg().replace("<svg ", '<svg text-anchor="middle" ');
+  const signed = signSvg(plotRoot, { url: URL, role: "desktop" });
+  assert.match(signed, /<g class="dh-signature"[^>]* text-anchor="start"/);
+  assert.equal(sig(signed).pass, true);
+  // An old signature without the reset inherits "middle": the gate catches it.
+  assert.match(sig(signed.replace(' text-anchor="start"', "")).message, /anchored "middle"/);
+  // 48 characters on a 360 px phone chart at 13 px: squeezed, not shrunk or clipped.
+  const long = blogUrl("fifty-years-of-commercial-flight");
+  const phone = signSvg(chartSvg(360, 300), { url: long, role: "mobile" });
+  assert.equal(sig(phone, "mobile", long).pass, true);
+  assert.equal(parseSvg(phone).signature.texts[0].size, 13);
+  // 55 characters: too long for one line even squeezed, so mark and name stack over the URL.
+  const longer = blogUrl("torremolinos-package-holiday-47-guineas");
+  const stacked = signSvg(chartSvg(360, 300), { url: longer, role: "mobile" });
+  assert.equal(sig(stacked, "mobile", longer).pass, true);
+  const t = parseSvg(stacked).signature.texts;
+  assert.deepEqual(t.map((x) => x.text), ["DataHub", longer]);
+  assert.ok(t[1].y > t[0].y + 13, "the URL is on its own line below");
+  assert.throws(() => signSvg(chartSvg(360, 300), { url: blogUrl("x".repeat(80)), role: "mobile" }), /even on its own line/);
+});
+
 test("signatureSize: 12 px at desktop size, larger when the SVG is scaled down for a phone", () => {
   assert.equal(signatureSize(720, "desktop"), 12);
   assert.equal(signatureSize(360, "mobile"), 13); // 13 * 326/360 = 11.8 px on a phone
@@ -129,7 +151,8 @@ test("Codex review: hidden, clipped-left and off-origin signatures are judged by
     assert.match(sig(ok.replace('aria-hidden="true"', `aria-hidden="true" ${hide}`)).message, /lacks/, hide);
   }
   // A URL so long the line runs off the left edge.
-  const long = signSvg(chartSvg(), { url: `datahub.io/blog/${"w".repeat(100)}`, role: "desktop" });
+  assert.throws(() => signSvg(chartSvg(), { url: `datahub.io/blog/${"w".repeat(100)}`, role: "desktop" }), /too long/);
+  const long = chartSvg().replace("</svg>", `${signature({ right: 712, cy: 380, size: 12, url: `datahub.io/blog/${"w".repeat(100)}` })}</svg>`);
   assert.match(sig(long, "desktop", null).message, /runs off/);
   // A viewBox that doesn't start at 0,0 is fine.
   const shifted = chartSvg().replace('viewBox="0 0 720 400"', 'viewBox="100 100 720 400"');
@@ -144,8 +167,8 @@ test("Codex review: re-signing finds the group in any attribute order; inline si
   assert.equal(unsignSvg(inline), inline);
   assert.throws(() => signSvg(inline, { url: URL }), /drawn inside/);
   assert.throws(() => signSvg(`<svg width="20cm" height="10cm"></svg>`, { url: URL }), /viewBox/);
-  assert.throws(() => signSvg(`<svg width="20cm" height="10cm" viewBox="0 0 200 100"></svg>`, { url: URL }), /px or a viewBox/);
-  assert.doesNotThrow(() => signSvg(`<svg width="100%" viewBox="0 0 200 100"></svg>`, { url: URL }));
+  assert.throws(() => signSvg(`<svg width="20cm" height="10cm" viewBox="0 0 720 400"></svg>`, { url: URL }), /px or a viewBox/);
+  assert.doesNotThrow(() => signSvg(`<svg width="100%" viewBox="0 0 720 400"></svg>`, { url: URL }));
 });
 
 // --- story-check gate -------------------------------------------------------------------------------
