@@ -166,7 +166,8 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
   const s = { path: relPath, kind: kindOf(relPath), bytes: buf.length, rows: null, header: null, emptyCols: null, problems: [] };
   if (buf.length === 0) { s.problems.push("file is empty (0 bytes)"); return s; }
   let text;
-  try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf.subarray(0, Math.min(buf.length, 4 * 1024 * 1024))); }
+  // stream: a multibyte character cut at the 4 MB sample boundary is not an encoding error.
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf.subarray(0, Math.min(buf.length, 4 * 1024 * 1024)), { stream: buf.length > 4 * 1024 * 1024 }); }
   catch {
     if (s.kind !== "other") s.problems.push("not valid UTF-8");
     return s;

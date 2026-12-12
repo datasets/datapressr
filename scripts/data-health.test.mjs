@@ -52,6 +52,11 @@ test("a restore over a broken HEAD passes, with warnings that there was nothing 
 test("present and parses: empty file, missing file, bad UTF-8, HTML page, malformed JSON", () => {
   assert.match(csv("").problems[0], /empty \(0 bytes\)/);
   assert.match(summariseBuffer(Buffer.from([0xff, 0xfe, 0x41]), "data/x.csv").problems[0], /not valid UTF-8/);
+  // A two-byte character straddling the 4 MB sample boundary of a valid file.
+  const pad = "a,b\n" + "1,2\n".repeat(1024 * 1024 - 2) + "12,";
+  const cut = Buffer.concat([Buffer.from(pad), Buffer.from("é\n" + "3,4\n".repeat(10))]);
+  assert.equal(cut[4 * 1024 * 1024 - 1], 0xc3);
+  assert.ok(!(summariseBuffer(cut, "data/big.csv").problems ?? []).some((p) => /UTF-8/.test(p)), "multibyte char at the 4 MB boundary");
   assert.match(csv("<!DOCTYPE html><html><head><title>Just a moment...</title>").problems[0], /HTML page/);
   assert.match(summariseBuffer(Buffer.from("{\"a\": [1,"), "data/x.json").problems[0], /not valid JSON/);
   const prev = { "data/a.csv": csv(rows(20)), "data/b.csv": csv(rows(20)) };
