@@ -68,6 +68,8 @@ test("--new: a licence off the allowlist is an error; stock accepts a lenient sp
   assert.doesNotMatch(checkDataset(dir).warnings.join("\n"), /allowlist/);
   const nc = fixture((f) => { f["datapackage.json"].licenses = [{ name: "CC-BY-NC-4.0" }]; });
   assert.match(checkDataset(nc).warnings.join("\n"), /not on the open allowlist/);
+  const uni = fixture((f) => { f["datapackage.json"].licenses = [{ name: "Unicode-3.0" }]; });
+  assert.doesNotMatch(checkDataset(uni, { level: "new" }).errors.join("\n"), /allowlist/);
 });
 
 test("missing upkeep is an error for new, a warning for stock", () => {

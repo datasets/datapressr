@@ -25,7 +25,7 @@ const dataHealth = await import("./data-health.mjs").catch(() => null);
 
 export const OPEN_LICENSES = new Set([
   "CC0-1.0", "PDDL-1.0", "CC-BY-4.0", "CC-BY-3.0", "ODC-BY-1.0", "ODbL-1.0",
-  "CC-BY-SA-4.0", "OGL-UK-3.0", "US-PD", "other-pd",
+  "CC-BY-SA-4.0", "OGL-UK-3.0", "Unicode-3.0", "US-PD", "other-pd",
 ]);
 // Lenient matching for the stock, whose licences predate the allowlist spelling.
 const LICENSE_ALIASES = {
@@ -33,7 +33,7 @@ const LICENSE_ALIASES = {
   "odc-pddl-1.0": "PDDL-1.0", "cc-by": "CC-BY-4.0", "cc-by-4.0": "CC-BY-4.0", "cc-by-3.0": "CC-BY-3.0",
   "odc-by": "ODC-BY-1.0", "odc-by-1.0": "ODC-BY-1.0", "odbl": "ODbL-1.0", "odbl-1.0": "ODbL-1.0",
   "odc-odbl": "ODbL-1.0", "odc-odbl-1.0": "ODbL-1.0", "cc-by-sa-4.0": "CC-BY-SA-4.0",
-  "ogl-uk-3.0": "OGL-UK-3.0", "us-pd": "US-PD", "other-pd": "other-pd", "public domain": "other-pd",
+  "ogl-uk-3.0": "OGL-UK-3.0", "unicode-3.0": "Unicode-3.0", "us-pd": "US-PD", "other-pd": "other-pd", "public domain": "other-pd",
 };
 export const CADENCE_DAYS = { daily: 1, weekly: 7, monthly: 31, quarterly: 92, annual: 366 };
 const MAX_FILE_BYTES = 50 * 1024 * 1024;

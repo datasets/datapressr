@@ -34,7 +34,7 @@ Two levels:
 | 14 | **Name is free** (`--prepublish`): `datahub.io/core/<name>` returns 404 before the first link, so a link never overwrites another dataset | error | – |
 | 15 | **The data is there** (`scripts/data-health.mjs`): every data file (each resource path plus everything under `data/`) is present, parses, has rows, is not an error page, has not shrunk below 80% of the previous version (tables under 10 rows exempt; `upkeep.gate.minRatio` overrides) and keeps its header (a header change is allowed when the `datapackage.json` schema changed with it, or `upkeep.gate.allowSchemaChange` is set). Baseline: `HEAD` in a refresh (the gate), last night's and a month ago's report in the nightly | error | error |
 
-**Open licence allowlist:** `CC0-1.0`, `PDDL-1.0`, `CC-BY-4.0`, `CC-BY-3.0`, `ODC-BY-1.0`, `ODbL-1.0`, `CC-BY-SA-4.0`, `OGL-UK-3.0`, `US-PD` (works of the US federal government), `other-pd` (public domain, stated by the source). Anything else, or a licence we inferred rather than read on the source's site, goes to a human (Must rule 1).
+**Open licence allowlist:** `CC0-1.0`, `PDDL-1.0`, `CC-BY-4.0`, `CC-BY-3.0`, `ODC-BY-1.0`, `ODbL-1.0`, `CC-BY-SA-4.0`, `OGL-UK-3.0`, `Unicode-3.0` (Unicode License V3, OSI-approved; Unicode CLDR and UCD data), `US-PD` (works of the US federal government), `other-pd` (public domain, stated by the source). Anything else, or a licence we inferred rather than read on the source's site, goes to a human (Must rule 1).
 
 ## `upkeep` in `datapackage.json`
 
