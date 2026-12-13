@@ -532,48 +532,49 @@ export function checkCards(cards) {
   return out;
 }
 
-// --- The DataHub signature (skills/story/references/signature.mjs; factory-but.18) ----------
-// Every chart and card we publish carries the DataHub mark, "DataHub" and the page URL burned
-// in, bottom right, so a copy, crop or screenshot still credits DataHub. Always a FAIL: unlike
-// the design rules, there is no legacy exemption (published images are re-signed with
-// scripts/sign-images.mjs).
+// --- The DataHub signature (skills/story/references/signature.mjs; factory-but.18, factory-izg) -
+// Every chart and card we publish carries the DataHub mark and "datahub.io" burned in, bottom
+// right, so a copy, crop or screenshot still credits DataHub. Always a FAIL: unlike the design
+// rules, there is no legacy exemption (published images are re-signed with scripts/sign-images.mjs).
+// The old long signature ("DataHub · datahub.io/blog/<slug>", squeezed with textLength) fails too.
 
-export const SIGNATURE_URL = /^datahub\.io\/[\w.-]+\/[\w.-]+/;
+export const SIGNATURE_TEXT = "datahub.io";
+const SIGNATURE_EM = 5; // the width of "datahub.io" in em (signature.mjs SIGNATURE.textEm)
 
 /**
- * images: [{ path, svg, role: "desktop" | "mobile" | "only" | "card" }]. url, when given, is the
- * page every signature must credit (datahub.io/blog/<slug>). Returns one result, id "signature".
+ * images: [{ path, svg, role: "desktop" | "mobile" | "only" | "card" }]. The `url` option is
+ * ignored (signatures no longer name the page). Returns one result, id "signature".
  */
-export function checkSignature(images, { url = null } = {}) {
+export function checkSignature(images) {
   const hits = [];
   for (const im of images) {
     const p = parseSvg(im.svg);
     const s = p.signature;
-    if (!s) { hits.push(`${im.path}: no DataHub signature (mark, "DataHub", page URL); sign it with scripts/sign-images.mjs or rebuild with the template`); continue; }
+    if (!s) { hits.push(`${im.path}: no DataHub signature (mark, "datahub.io"); sign it with scripts/sign-images.mjs or rebuild with the template`); continue; }
+    if (s.texts.some((t) => /datahub\.io\//.test(t.text) || t.len)) { hits.push(`${im.path}: the old long signature (page URL, squeezed with textLength); re-sign it with scripts/sign-images.mjs`); continue; }
     // Hidden or see-through text doesn't count (a transform is not parsed: don't scale the group).
     const shown = s.texts.filter((t) => !t.hidden && t.fill && t.fill !== p.background && contrastRatio(t.fill, p.background) >= 1.5);
-    const name = shown.find((t) => t.text === "DataHub");
-    const link = shown.find((t) => SIGNATURE_URL.test(t.text));
-    const missing = [!s.mark && "the DataHub mark", !name && '"DataHub"', !link && "the page URL"].filter(Boolean);
+    const link = shown.find((t) => t.text === SIGNATURE_TEXT);
+    const missing = [!s.mark && "the DataHub mark", !link && '"datahub.io"'].filter(Boolean);
     if (missing.length) { hits.push(`${im.path}: the signature lacks ${missing.join(", ")}`); continue; }
-    if (link.text !== s.url) hits.push(`${im.path}: the signature shows ${link.text} but is tagged ${s.url}`);
-    if (url && link.text !== url) hits.push(`${im.path}: the signature credits ${link.text}, not this post (${url})`);
     const card = im.role === "card";
     const k = p.width / 1080;
-    const size = Math.min(...s.texts.map((t) => t.size));
+    const size = link.size;
     if (card ? size < CARD_MIN_TEXT * k - 0.05 : size * displayScale(p.width, im.role) < MIN_TEXT_PX - 0.05)
       hits.push(`${im.path}: signature text is ${size} px, ${card ? `under ${CARD_MIN_TEXT} px on a card` : `${(size * displayScale(p.width, im.role)).toFixed(1)} px on ${im.role === "desktop" ? "desktop" : "a phone"} (min ${MIN_TEXT_PX})`}`);
+    // Right-aligned, so the text ends at its x in any font; anything else (an inherited anchor)
+    // would put it on top of the mark.
+    if (link.anchor !== "end") { hits.push(`${im.path}: the signature's text is anchored "${link.anchor}", not "end", so it can overlap the mark; re-sign it`); continue; }
     // Positions relative to the viewBox origin; the mark is the left end of the line.
     const [ox, oy] = p.origin;
-    if (s.texts.some((t) => t.anchor !== "start")) hits.push(`${im.path}: the signature's text is anchored "${s.texts.find((t) => t.anchor !== "start").anchor}" (inherited), so it overlaps; re-sign it`);
-    const right = Math.max(...s.texts.map((t) => t.x + (t.len ?? textWidth(t)))) - ox;
-    const left = Math.min(s.markX ?? Infinity, ...s.texts.map((t) => t.x)) - ox;
-    const base = Math.max(...s.texts.map((t) => t.y)) - oy;
+    const right = link.x - ox;
+    const left = Math.min(s.markX ?? Infinity, link.x - SIGNATURE_EM * size) - ox;
+    const base = link.y - oy;
     const edge = card ? CARD_SAFE : 0;
     if (left < edge - 1 || right > p.width - edge + 1 || base + size * 0.25 > p.height - edge + 1) hits.push(`${im.path}: the signature runs off the ${card ? `safe zone (outer ${CARD_SAFE} px)` : "canvas"}`);
     else if (right < p.width * 0.8 || base < p.height * 0.75) hits.push(`${im.path}: the signature is not in the bottom-right corner`);
   }
   return hits.length
     ? res("signature", false, "fail", `${hits.slice(0, 6).join("; ")}${hits.length > 6 ? `; +${hits.length - 6} more` : ""}`)
-    : res("signature", true, "fail", `${images.length} image(s) carry the DataHub signature${url ? ` crediting ${url}` : ""}`);
+    : res("signature", true, "fail", `${images.length} image(s) carry the DataHub signature`);
 }
