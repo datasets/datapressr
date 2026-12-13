@@ -113,6 +113,18 @@ test("a living dataset gone stale is an error; inferred living only warns", () =
   assert.match(r.warnings.join("\n"), /stale: living \(inferred\)/);
 });
 
+test("upkeep.maxLagDays sets the staleness limit when the source is slower than the job", () => {
+  const living = (maxLagDays) => fixture((f) => {
+    f["datapackage.json"].upkeep = { mode: "living", refresh: "daily", workflow: ".github/workflows/update.yml", maxLagDays };
+    f["datapackage.json"].status = "monitored";
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: '0 6 * * *'\n";
+  });
+  const now = new Date("2026-12-12T00:00:00Z");
+  assert.deepEqual(checkDataset(living(10), { facts: { lastDataCommit: "2026-12-05T00:00:00Z", now } }).errors, []);
+  assert.match(checkDataset(living(10), { facts: { lastDataCommit: "2026-11-30T00:00:00Z", now } }).errors.join("\n"), /limit 10 days \(upkeep\.maxLagDays\)/);
+  assert.match(checkDataset(living("9"), { level: "new", facts: { lastDataCommit: "2026-12-11T00:00:00Z", now } }).errors.join("\n"), /maxLagDays/);
+});
+
 test("a failing refresh job is an error", () => {
   const r = checkDataset(fixture(), { facts: { lastRun: { conclusion: "failure", at: "2026-11-01T06:00:00Z" } } });
   assert.match(r.errors.join("\n"), /refresh job failing/);

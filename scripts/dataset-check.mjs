@@ -187,6 +187,7 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
     if (!upkeep.workflow || !existsSync(join(dir, upkeep.workflow))) rule(isNew, `\`upkeep.workflow\` "${upkeep.workflow ?? ""}" does not exist: a living dataset needs its refresh job`);
     else if (!scheduled.some((s) => s.file === upkeep.workflow)) rule(isNew, `\`upkeep.workflow\` ${upkeep.workflow} has no \`schedule:\` cron`);
     if (pkg.status !== "monitored") rule(isNew, "a living dataset sets `status: \"monitored\"`");
+    if (upkeep.maxLagDays !== undefined && !(Number.isInteger(upkeep.maxLagDays) && upkeep.maxLagDays > 0)) rule(isNew, "`upkeep.maxLagDays` must be a whole number of days");
   } else {
     rule(isNew, `\`upkeep.mode\` "${upkeep.mode}" must be "frozen" or "living"`);
   }
@@ -198,8 +199,10 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
     if (facts.lastDataCommit === null) rule(declared, "living dataset: no commit touching data/ found");
     else {
       const ageDays = ((facts.now ?? new Date()) - new Date(facts.lastDataCommit)) / 864e5;
-      const limit = 2 * CADENCE_DAYS[cadence];
-      if (ageDays > limit) rule(declared, `stale: ${mode} dataset refreshed ${cadence}, but data/ last changed ${Math.floor(ageDays)} days ago (${facts.lastDataCommit.slice(0, 10)}); limit ${limit} days`);
+      // The source's own cadence, when slower than the job's (EIA posts daily prices weekly), sets the limit.
+      const maxLag = Number.isInteger(upkeep?.maxLagDays) && upkeep.maxLagDays > 0 ? upkeep.maxLagDays : undefined;
+      const limit = maxLag ?? 2 * CADENCE_DAYS[cadence];
+      if (ageDays > limit) rule(declared, `stale: ${mode} dataset refreshed ${cadence}, but data/ last changed ${Math.floor(ageDays)} days ago (${facts.lastDataCommit.slice(0, 10)}); limit ${limit} days${maxLag ? " (upkeep.maxLagDays)" : ""}`);
     }
   }
   // GitHub disables scheduled workflows after 60 days without a commit: a living job needs a keepalive.
