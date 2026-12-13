@@ -539,7 +539,7 @@ export function checkCards(cards) {
 // The old long signature ("DataHub · datahub.io/blog/<slug>", squeezed with textLength) fails too.
 
 export const SIGNATURE_TEXT = "datahub.io";
-const SIGNATURE_EM = 5; // the width of "datahub.io" in em (signature.mjs SIGNATURE.textEm)
+const SIGNATURE_EM = 4.67; // the width of "datahub.io" in em, in the signature's Helvetica
 
 /**
  * images: [{ path, svg, role: "desktop" | "mobile" | "only" | "card" }]. The `url` option is

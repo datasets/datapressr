@@ -106,15 +106,16 @@ test("signatureSize: 12 px at desktop size, larger when the SVG is scaled down f
   }
 });
 
-test("signature(): datahub.io ends at `right`, the mark sits a 6 px gap left of its measured 60 px width", () => {
+test("signature(): datahub.io ends at `right`, the mark sits a 6 px gap left of its 56 px width in Helvetica", () => {
   const g = signature({ right: 500, cy: 100, size: 12, url: OLD_URL });
   const texts = [...g.matchAll(/<text x="([\d.]+)"[^>]*>([^<]*)</g)].map((m) => ({ x: +m[1], s: m[2] }));
   assert.deepEqual(texts, [{ x: 500, s: "datahub.io" }]);
   assert.doesNotMatch(g, /textLength|datahub\.io\//);
   const mark = g.match(/<svg x="([\d.]+)"[^>]*width="([\d.]+)"/);
   assert.equal(+mark[2], 15);
-  assert.equal(500 - (+mark[1] + 15), 66); // 60 px text + 6 px gap
-  assert.equal(signatureWidth(OLD_URL, 12), 81);
+  assert.ok(Math.abs(500 - (+mark[1] + 15) - 62) < 0.2); // 56 px text + 6 px gap
+  assert.match(g, /font-family="Helvetica, Arial, 'Liberation Sans', sans-serif"/);
+  assert.ok(Math.abs(signatureWidth(OLD_URL, 12) - 77) < 0.1);
 });
 
 test("resignInPlace swaps an old card signature for the new one at the same right edge, centre and size", () => {
@@ -124,6 +125,9 @@ test("resignInPlace swaps an old card signature for the new one at the same righ
   assert.deepEqual(p.signature.texts.map((t) => [t.text, t.x, t.size, t.anchor]), [["datahub.io", 712, 12, "end"]]);
   assert.match(out, /<svg x="[\d.]+" y="372\.5" width="15"/); // same centre line
   assert.equal(resignInPlace(out), out); // idempotent
+  // An earlier datahub.io signature in the system font is moved to Helvetica.
+  const sys = out.replace(/font-family="[^"]*"/, `font-family="ui-sans-serif, system-ui, sans-serif"`);
+  assert.equal(resignInPlace(sys), out);
   const fresh = `<svg data-dp-card="portrait" viewBox="0 0 1080 1350">${signature({ right: 1008, cy: 1266.1, size: 34 })}</svg>`;
   assert.equal(resignInPlace(fresh), fresh); // Codex: a current signature isn't rebuilt from rounded coordinates
   assert.equal(resignInPlace(chartSvg()), chartSvg()); // nothing to replace

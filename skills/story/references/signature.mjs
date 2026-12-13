@@ -9,7 +9,7 @@
 //
 // Copy this file next to <slug>-make-charts.mjs (the template and compare-template import it).
 // Dependency-free. The text is right-aligned (text-anchor="end"), so it ends at `right` in any
-// font, with no textLength stretching; only the mark's position uses an estimated text width.
+// font, with no textLength stretching; the mark sits left of its width in Helvetica metrics.
 // story-check fails a chart or card without the signature (svg-design.mjs, check "signature").
 // Re-sign built or published SVGs and cards with scripts/sign-images.mjs.
 //
@@ -23,10 +23,10 @@ export const SIGNATURE = {
   text: "#6b7280", // "datahub.io" (4.8:1 on white)
   mark: 1.25, // mark size, in units of the text size (15 / 12)
   gap: 0.5, // 6 / 12
-  family: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
-  // Width of "datahub.io" in em, measured 13 Dec 2026: 60 px at 12 px in Chrome, WebKit and sharp
-  // (librsvg), 52 to 56 px in resvg. Placing the mark for the widest keeps the gap at 6 px or more.
-  textEm: 5,
+  // Helvetica, or Arial and Liberation Sans, which share its widths: "datahub.io" is 4.67 em at every
+  // size in Chrome, WebKit, resvg and sharp (measured 13 Dec 2026), so the mark's gap is exact. The
+  // system font is not: SF Pro narrows from 5.0 em at 12 px to 4.5 em at 34 px, and resvg's is 4.35.
+  family: "Helvetica, Arial, 'Liberation Sans', sans-serif",
 };
 // The DataHub small-size mark (datahub-next public/assets/datahub-mark.svg): a black square with
 // DATA / HUB in white, outlined, on a 100 x 100 grid.
@@ -36,8 +36,7 @@ export const MARK_PATH = "M6.55 21.97H15.23Q17.51 21.97 19.39 22.69Q21.27 23.42 
 export const blogUrl = (slug) => `datahub.io/blog/${slug}`;
 export const datasetUrl = (publication, name) => `datahub.io/${publication}/${name}`;
 
-// Advance widths in 1/1000 em (Helvetica metrics, close to system sans). Kept for older callers;
-// the signature itself uses the measured SIGNATURE.textEm.
+// Advance widths in 1/1000 em (Helvetica metrics, the signature's font).
 const W400 = { " ": 278, "!": 278, "-": 333, ".": 278, "/": 278, ":": 278, _: 556, "·": 278, I: 278, J: 500, M: 833, W: 944, f: 278, i: 222, j: 222, l: 222, m: 833, r: 333, t: 278, w: 722, c: 500, k: 500, s: 500, v: 500, x: 500, y: 500, z: 500 };
 const UPPER = { A: 667, B: 667, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722, K: 667, L: 556, N: 722, O: 778, P: 667, Q: 778, R: 722, S: 667, T: 611, U: 722, V: 667, X: 667, Y: 667, Z: 611 };
 /** Estimated width of `text` at `size` px; weight 500 is set a little wider. */
@@ -50,7 +49,7 @@ export function textWidth(text, size, weight = 400) {
 /** Width of the whole signature (mark to the end of "datahub.io") at text size `size`. The first
  * argument (a URL) is ignored; it is kept so older callers still work. */
 export function signatureWidth(_url, size) {
-  return (SIGNATURE.mark + SIGNATURE.gap + SIGNATURE.textEm) * size;
+  return SIGNATURE.mark * size + SIGNATURE.gap * size + textWidth(SIGNATURE_TEXT, size);
 }
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -66,7 +65,7 @@ export function signature({ right, cy, size = 12, family = SIGNATURE.family, str
   const m = SIGNATURE.mark * size;
   const base = cy + size * 0.35; // the x-height sits on the mark's centre line
   const text = `<text x="${n(right)}" y="${n(base)}" font-size="${size}" font-weight="400" fill="${SIGNATURE.text}">${SIGNATURE_TEXT}</text>`;
-  const x = right - SIGNATURE.textEm * size - g;
+  const x = right - textWidth(SIGNATURE_TEXT, size) - g;
   const mark = `<svg x="${n(x - m)}" y="${n(cy - m / 2)}" width="${n(m)}" height="${n(m)}" viewBox="0 0 100 100"><rect width="100" height="100" fill="#000000"/><path fill="#ffffff" d="${MARK_PATH}"/></svg>`;
   const band = strip ? `<rect x="${n(strip.x)}" y="${n(strip.y)}" width="${n(strip.w)}" height="${n(strip.h)}" fill="${strip.fill ?? "#ffffff"}"/>` : "";
   const stripAttr = strip ? ` data-dh-strip="${n(strip.h)}"` : "";
@@ -153,18 +152,15 @@ export function signSvg(svg, { role = "only", size, bg = "#ffffff" } = {}) {
 
 /**
  * Replace a signature drawn inside an SVG (a card, or anything built with signature()) with the
- * current one, at the same right edge, centre line and text size. For the old layout the right edge
+ * current one, at the same right edge, centre line and text size, in the current font. For the old layout the right edge
  * is the end of its URL (x + textLength); for the current one, the text's x. Returns the SVG
  * unchanged when it has no signature or one with a strip (use signSvg for those).
  */
 export function resignInPlace(svg) {
   const old = svg.match(GROUP)?.[0];
   if (!old || STRIP.test(old)) return svg;
-  // Already the current layout: rebuilding it from rounded coordinates could shift it by 0.1.
-  if (!/textLength=/.test(old) && new RegExp(`>${SIGNATURE_TEXT.replace(".", "\\.")}</text>`).test(old)) return svg;
-  const head = old.match(/^<g\b[^>]*>/)[0];
-  const ff = head.match(/\sfont-family\s*=\s*(?:"([^"]*)"|'([^']*)')/);
-  const family = ff ? (ff[1] ?? ff[2]).replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&") : SIGNATURE.family;
+  // Already the current signature: rebuilding it from rounded coordinates could shift it by 0.1.
+  if (old.match(/^<g\b[^>]*>/)[0].includes(`font-family="${esc(SIGNATURE.family)}"`) && !/textLength=/.test(old) && old.includes(`>${SIGNATURE_TEXT}</text>`)) return svg;
   const texts = [...old.matchAll(/<text\b([^>]*)>/g)].map((t) => t[0]);
   const size = Math.min(...texts.map((t) => parseFloat(attr(t, "font-size"))));
   const mark = old.match(/<svg\b[^>]*>/)?.[0];
@@ -172,5 +168,5 @@ export function resignInPlace(svg) {
   const cy = parseFloat(attr(mark, "y")) + parseFloat(attr(mark, "height")) / 2;
   const ends = texts.map((t) => (attr(t, "textLength") != null ? parseFloat(attr(t, "x")) + parseFloat(attr(t, "textLength")) : parseFloat(attr(t, "x"))));
   const right = Math.max(...ends);
-  return svg.replace(GROUP, () => signature({ right, cy, size, family }));
+  return svg.replace(GROUP, () => signature({ right, cy, size }));
 }
