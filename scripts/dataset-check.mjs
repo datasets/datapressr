@@ -187,7 +187,7 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
     if (!upkeep.workflow || !existsSync(join(dir, upkeep.workflow))) rule(isNew, `\`upkeep.workflow\` "${upkeep.workflow ?? ""}" does not exist: a living dataset needs its refresh job`);
     else if (!scheduled.some((s) => s.file === upkeep.workflow)) rule(isNew, `\`upkeep.workflow\` ${upkeep.workflow} has no \`schedule:\` cron`);
     if (pkg.status !== "monitored") rule(isNew, "a living dataset sets `status: \"monitored\"`");
-    if (upkeep.maxLagDays !== undefined && !(Number.isInteger(upkeep.maxLagDays) && upkeep.maxLagDays > 0)) rule(isNew, "`upkeep.maxLagDays` must be a whole number of days");
+    if (upkeep.maxLagDays !== undefined && !(Number.isInteger(upkeep.maxLagDays) && upkeep.maxLagDays > 0)) rule(isNew, "`upkeep.maxLagDays` must be a positive whole number of days");
   } else {
     rule(isNew, `\`upkeep.mode\` "${upkeep.mode}" must be "frozen" or "living"`);
   }

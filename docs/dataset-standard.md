@@ -46,7 +46,7 @@ Two levels:
 "upkeep": { "mode": "living", "refresh": "weekly", "workflow": ".github/workflows/update.yml" }
 ```
 
-Cadences: `daily`, `weekly`, `monthly`, `quarterly`, `annual`. When the source updates less often than the job checks it (EIA posts daily oil prices once a week; the IMF commodity file is monthly), add `maxLagDays`: how many days `data/` may go unchanged before the watch calls it stale (default twice the refresh cadence). Base it on the source's publication cadence plus slack for holidays. Default is frozen (Must rule 4). A living dataset sets `status: "monitored"`.
+Cadences: `daily`, `weekly`, `monthly`, `quarterly`, `annual`. When the source updates less often than the job checks it (EIA posts daily oil prices once a week; the IMF commodity file is monthly), add `maxLagDays` (a positive whole number): how many days `data/` may go unchanged before the watch calls it stale (default twice the refresh cadence). Base it on the source's publication cadence plus slack for holidays. Default is frozen (Must rule 4). A living dataset sets `status: "monitored"`.
 
 A living dataset also carries the template's `keepalive.yml`. GitHub disables scheduled workflows in a public repo after 60 days without a commit, which silently stops refresh jobs that commit only when the data changes (35 Commons repos on 28 Nov 2026). Once a month the keepalive re-enables the repo's workflows through the GitHub API with the job's own token, which restarts the clock without commits in the data history; workflows disabled by hand stay disabled. A frozen dataset deletes it. The checker does not count the keepalive as a refresh job.
 
