@@ -8,8 +8,8 @@
 // Each chart is ONE spec built twice: desktop (720 px) and mobile (360 px, shown at
 // ~326 px on a phone). chart() wraps the Plot output in frame(): a takeaway title, a
 // subtitle with measure and unit, and a source line, all inside the SVG, plus <title>
-// and <desc> for screen readers, and the DataHub signature (the mark and "datahub.io")
-// bottom right, so a copied or cropped chart still credits DataHub. Colour roles are
+// and <desc> for screen readers, and the DataHub signature (mark, "DataHub", the post's
+// link) bottom right, so a copied or cropped chart still credits DataHub. Colour roles are
 // greys + one accent (C); type sizes are in T. story-check's chart-* and signature checks
 // hold framed charts to these rules.
 //
@@ -121,8 +121,8 @@ const setAll = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) el.s
 /**
  * Wrap a Plot figure in one standalone SVG: title, subtitle, the chart, notes and
  * source line, with <title>/<desc> and role="img" for screen readers.
- * id must be unique per SVG (e.g. "<slug>-<chart>-mobile"). url is ignored (the signature
- * reads "datahub.io"); kept so older callers still work.
+ * id must be unique per SVG (e.g. "<slug>-<chart>-mobile"). url is the page the signature
+ * credits: blogUrl(<the post's slug on datahub.io/blog>).
  */
 export function frame(fig, { id, title, subtitle, source, notes = "", alt = "", mode, url }) {
   const t = T[mode];
@@ -180,7 +180,8 @@ const quietAxis = (t) => ({ label: null, tickSize: 0, fontSize: t.tick, color: C
  * Build one chart at both sizes from one spec. `plot(mode, t)` returns the Plot options
  * that differ by chart (marks, scales, ticks); this adds width, height, margins, type and
  * quiet axes. Gridlines are off: pass `y: { grid: true }` only when readers must read
- * values off the axis. Returns { desktop, mobile } SVG strings (url is ignored).
+ * values off the axis. url (default blogUrl(slug)) is the page the signature credits: pass
+ * blogUrl("<post slug>") when the file slug differs from the post's. Returns { desktop, mobile } SVG strings.
  */
 export function chart({ slug, name = "chart", title, subtitle, source, notes, alt, plot, height = {}, social, url = blogUrl(slug) }) {
   const out = {};
@@ -254,7 +255,7 @@ const wordCount = (s) => String(s ?? "").split(/\s+/).filter((w) => /[\p{L}\p{N}
  * }
  * plot(mode, t) is optional and called with mode "social" and T.social: one chart, at
  * most three series, direct labels, no legend, at most one annotation. Use t.stroke for
- * lines and t.r for dots. The foot carries the DataHub signature (url is ignored). The build throws when a rule is broken, so a card can't ship without them.
+ * lines and t.r for dots. url (default blogUrl(slug)) is the page the foot's DataHub signature credits; a link too long for the card shortens to datahub.io. The build throws when a rule is broken, so a card can't ship without them.
  */
 export function card({ slug, name = "card", size = "portrait", social, source, plot, url = blogUrl(slug) }) {
   const id = `${slug}-${name}`;
@@ -342,7 +343,7 @@ export function card({ slug, name = "card", size = "portrait", social, source, p
   }
   if (plotSvg) outer.appendChild(plotSvg);
   // The signature's baseline sits on the safe-zone edge (H - M), like the source line did.
-  const out = outer.outerHTML.replace(/<\/svg>$/, `${signature({ right: W - M, cy: H - M - sig * 0.35, size: sig })}</svg>`);
+  const out = outer.outerHTML.replace(/<\/svg>$/, `${signature({ right: W - M, cy: H - M - sig * 0.35, size: sig, url, maxWidth: W - 2 * M })}</svg>`);
   if (/NaN|Infinity|undefined|=>/.test(out)) throw new Error(`${id}: NaN, Infinity, undefined or function source in the SVG`);
   const words = [...out.replace(/<g\b[^>]*\sdata-dh-signature=[\s\S]*?<\/g>/, "").matchAll(/<(?:text|tspan)\b[^>]*>([^<]*)/g)].reduce((n, m) => n + wordCount(m[1]), 0);
   if (words > 40) throw new Error(`${id}: ${words} words on the card; at most 40 words (one claim, one comparison)`);
