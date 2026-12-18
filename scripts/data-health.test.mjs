@@ -57,6 +57,9 @@ test("present and parses: empty file, missing file, bad UTF-8, HTML page, malfor
   const cut = Buffer.concat([Buffer.from(pad), Buffer.from("é\n" + "3,4\n".repeat(10))]);
   assert.equal(cut[4 * 1024 * 1024 - 1], 0xc3);
   assert.ok(!(summariseBuffer(cut, "data/big.csv").problems ?? []).some((p) => /UTF-8/.test(p)), "multibyte char at the 4 MB boundary");
+  // An ASCII CSV a little over 4 MB is counted in full, not cut at the sample.
+  const big = summariseBuffer(Buffer.from("a,b\n" + "1,2\n".repeat(1100 * 1024)), "data/big.csv");
+  assert.equal(big.rows, 1100 * 1024);
   assert.match(csv("<!DOCTYPE html><html><head><title>Just a moment...</title>").problems[0], /HTML page/);
   assert.match(summariseBuffer(Buffer.from("{\"a\": [1,"), "data/x.json").problems[0], /not valid JSON/);
   const prev = { "data/a.csv": csv(rows(20)), "data/b.csv": csv(rows(20)) };
