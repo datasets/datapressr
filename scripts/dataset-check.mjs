@@ -41,6 +41,23 @@ const GIT_SYNC_JUNK = ["archive", "scripts", "AGENTS.md", "node_modules", "packa
 const CORE_URL = "https://datahub.io/core";
 const UA = { "user-agent": "datasets-commons-dataset-check" };
 
+/** Upper ends of x-axis domains in a Vega-Lite spec that look like a year or a date (e.g. "domain": [1970, 2025]). */
+export function cappedTimeAxes(spec) {
+  const ends = [];
+  const visit = (o) => {
+    if (Array.isArray(o)) return o.forEach(visit);
+    if (!o || typeof o !== "object") return;
+    const dom = o.x?.scale?.domain;
+    if (Array.isArray(dom) && dom.length === 2) {
+      const end = dom[1];
+      if ((typeof end === "number" && end >= 1800 && end <= 2200) || (typeof end === "string" && /^\d{4}(-\d\d){0,2}$/.test(end))) ends.push(end);
+    }
+    Object.values(o).forEach(visit);
+  };
+  visit(spec);
+  return ends;
+}
+
 export function normaliseLicense(l) {
   const raw = String(l?.name ?? l?.id ?? l?.type ?? "").trim();
   if (OPEN_LICENSES.has(raw)) return raw;
@@ -256,6 +273,12 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
   for (const [i, v] of (Array.isArray(pkg.views) ? pkg.views : []).entries()) {
     for (const rn of [].concat(v.resources ?? v.resourceName ?? [])) {
       if (typeof rn === "string" && !resourceNames.has(rn)) rule(isNew, `view ${v.name ?? i} names resource "${rn}", which doesn't exist (DataHub shows "Resource not found for view")`);
+    }
+    // A living dataset's chart must not cap the time axis: next year's data would fall off it.
+    if (upkeep?.mode === "living") {
+      for (const end of cappedTimeAxes(v.spec)) {
+        warnings.push(`view ${v.name ?? i}: the x axis is fixed to end at ${end}, so refreshed data after it won't show; use "domainMin" with "nice": false`);
+      }
     }
   }
 

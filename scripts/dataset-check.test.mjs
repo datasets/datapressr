@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow, pickBaselines } from "./dataset-check.mjs";
+import { checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow, pickBaselines, cappedTimeAxes } from "./dataset-check.mjs";
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..", "templates", "commons-dataset");
 
@@ -264,4 +264,20 @@ test("cronCadence and normaliseLicense", () => {
   assert.equal(normaliseLicense({ name: "odc-pddl" }), "PDDL-1.0");
   assert.equal(normaliseLicense({ id: "CC-BY-4.0" }), "CC-BY-4.0");
   assert.equal(normaliseLicense({ name: "CC-BY-NC-4.0" }), null);
+});
+
+test("a living dataset's chart with a capped time axis is warned about; frozen ones are not", () => {
+  const view = { name: "trend", resources: ["widgets-annual"], specType: "vega-lite",
+    spec: { layer: [{ mark: "line", encoding: { x: { field: "year", type: "quantitative", scale: { domain: [2000, 2002] } }, y: { field: "widgets", type: "quantitative", scale: { domain: [0, 30] } } } }] } };
+  const living = fixture((f) => {
+    f["datapackage.json"].upkeep = { mode: "living", refresh: "weekly", workflow: ".github/workflows/update.yml" };
+    f["datapackage.json"].views = [view];
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: '0 6 * * 3'\n";
+  });
+  assert.match(checkDataset(living).warnings.join("\n"), /view trend: the x axis is fixed to end at 2002/);
+  const frozen = fixture((f) => { f["datapackage.json"].views = [view]; });
+  assert.doesNotMatch(checkDataset(frozen).warnings.join("\n"), /x axis is fixed/);
+  assert.deepEqual(cappedTimeAxes({ encoding: { x: { scale: { domainMin: 1970, nice: false } } } }), []);
+  assert.deepEqual(cappedTimeAxes({ encoding: { x: { scale: { domain: ["1972-01-01", "2027-01-01"] } } } }), ["2027-01-01"]);
+  assert.deepEqual(cappedTimeAxes({ encoding: { x: { scale: { domain: [0, 52] } } } }), []);
 });
