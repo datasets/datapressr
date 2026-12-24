@@ -25,7 +25,7 @@ Look at stills from the start, middle and end before making the video. A 74-year
 | `groups` | Name and colour of each group. Keep to five, each at least 3:1 on white. |
 | `zones` | Optional shaded boxes. The picture counts the share of total `size` in each one, every year: this is what turns moving dots into an argument. Bounds are `[from, to)`; `null` means open. |
 | `lines` | Optional dashed levels: `[{ "y": 2.1, "label": "Replacement level" }]`. |
-| `labels` | Which things to name, and the side to try first (`left`, `right`, `top`, `bottom`, `center`). Six or seven at most. `phoneText` shortens a name, `phone: false` drops it on phones. |
+| `labels` | Which things to name, and the side to try first (`left`, `right`, `top`, `bottom`, `center`), or a side by year (`{ "1950": "left", "1960": "right" }`) when a crowd moves around it. Six or seven at most. `phoneText` shortens a name, `phone: false` drops it on phones. |
 | `names` | Plainer names for source names. |
 | `video` | `secondsPerStep` (0.25), `holdStart`, `holdEnd`, `fps`, `gifWidth`, `gifFps`. |
 

@@ -74,7 +74,7 @@ export function motionChart(data, spec) {
       const it = items.find((d) => d.name === name || d.id === name);
       if (!it) throw new Error(`labels: no item called "${name}"`);
       const text = o.text ?? name;
-      return { it, text, side: o.side ?? "right", w: textWidth(text, T.label, true), h: T.label, pos: [] };
+      return { it, text, side: (n) => (typeof o.side === "object" ? Object.entries(o.side).filter(([from]) => +from <= times[n]).pop()?.[1] : o.side) ?? "right", w: textWidth(text, T.label, true), h: T.label, pos: [] };
     });
     const gap = T.label * 0.35;
     let prev = null;
@@ -82,7 +82,7 @@ export function motionChart(data, spec) {
       const P = labs.map(({ it, side, w, h }) => {
         if (it.x[n] == null) return null;
         const px = X(it.x[n]), py = Y(it.y[n]), r = R(it.size[n]);
-        const d = { right: [r + gap + w / 2, 0], left: [-r - gap - w / 2, 0], top: [0, -r - gap - h / 2], bottom: [0, r + gap + h / 2], center: [0, 0] }[side];
+        const d = { right: [r + gap + w / 2, 0], left: [-r - gap - w / 2, 0], top: [0, -r - gap - h / 2], bottom: [0, r + gap + h / 2], center: [0, 0] }[side(n)];
         return { px, py, r, ix: px + d[0], iy: py + d[1], x: 0, y: 0 };
       });
       P.forEach((p, i) => { if (p) { const q = prev?.[i]; p.x = q ? p.ix + (q.x - q.ix) : p.ix; p.y = q ? p.iy + (q.y - q.iy) : p.iy; } });
