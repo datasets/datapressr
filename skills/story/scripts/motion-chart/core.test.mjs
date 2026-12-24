@@ -25,3 +25,10 @@ test("zone bounds are [from, to) and unknown groups or labels are errors", () =>
   assert.equal(percent(0.4), "&lt;1%");
   assert.throws(() => motionChart({ ...data, items: [{ ...data.items[0], group: "zz" }] }, spec), /no colour/);
 });
+test("a readout gives one item's own numbers, in whole years", () => {
+  const c = motionChart(data, { ...spec, readout: { item: "A", rows: [{ field: "x", suffix: "%", lines: ["of", "it"] }] } });
+  assert.equal(c.readout(2000.6).rows[0].num, "10%");
+  assert.equal(c.readout(2002, "b").rows[0].num, "–");
+  assert.match(card(c, { ...spec, readout: {} }, 2001), /60%/);
+  assert.equal(motionChart(data, spec).readout(2000), null);
+});

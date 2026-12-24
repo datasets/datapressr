@@ -19,7 +19,7 @@ export const INK = "#111827", MUTED = "#4b5563", FAINT = "#6b7280", GRID = "#e5e
 /**
  * data: { times: [...], projectionFrom: number|null, items: [{ id, name, group, x: [], y: [], size: [] }] }
  * (arrays run along `times`; null = no value, and the bubble is then not drawn).
- * Returns a chart object: { svg(t, layout), tally(t), values(item, t) }.
+ * Returns a chart object: { plot(t, layout, options), tally(t), readout(t, id), values(item, t), ... }.
  */
 export function motionChart(data, spec) {
   const { times, items } = data;
@@ -53,6 +53,15 @@ export function motionChart(data, spec) {
       tallies.set(n, sums.map((s) => (100 * s) / all));
     }
     return tallies.get(n);
+  }
+
+  /** One thing's own numbers at the whole time step containing t: spec.readout, for a story about it. */
+  function readout(t, id) {
+    if (!spec.readout) return null;
+    const it = items.find((d) => d.id === id) ?? items.find((d) => d.name === spec.readout.item || d.id === spec.readout.item);
+    if (!it) throw new Error(`readout: no item called "${spec.readout.item}"`);
+    const [i, j, k] = at(t), n = k > 0.999 ? j : i;
+    return { id: it.id, name: it.name, rows: spec.readout.rows.map((r) => ({ ...r, num: it[r.field][n] == null ? "–" : `${it[r.field][n].toFixed(r.decimals ?? 0)}${r.suffix ?? ""}` })) };
   }
 
   const log = { x: spec.x.scale === "log", y: spec.y.scale === "log" };
@@ -173,7 +182,8 @@ export function motionChart(data, spec) {
       out.push(`<text x="${f1(tx)}" y="${f1(ty)}" font-size="${u}" font-weight="700" text-anchor="${b ? "end" : "start"}" fill="${MUTED}">${esc(z.name)}</text>`);
       if (beside) out.push(`<path d="M${f1(tx + u * 0.35)} ${f1(ty - u * 0.35)}h${f1(u)}m${f1(-u * 0.35)} ${f1(-u * 0.3)}l${f1(u * 0.35)} ${f1(u * 0.3)}l${f1(-u * 0.35)} ${f1(u * 0.3)}" fill="none" stroke="${MUTED}" stroke-width="${f1(u / 11)}"/>`);
     });
-    const draw = items.map((it) => ({ it, x: val(it.x, p), y: val(it.y, p), s: val(it.size, p) })).filter((d) => d.x != null && d.y != null && d.s != null).sort((a, b) => b.s - a.s);
+    const star = spec.readout?.item, first = (d) => d.it.name === star || d.it.id === star; // the story's own item is drawn on top
+    const draw = items.map((it) => ({ it, x: val(it.x, p), y: val(it.y, p), s: val(it.size, p) })).filter((d) => d.x != null && d.y != null && d.s != null).sort((a, b) => first(a) - first(b) || b.s - a.s);
     const sw = f1(Math.max(0.75, T.tick / 18));
     for (const id of trail) {
       const it = items.find((d) => d.id === id);
@@ -217,7 +227,7 @@ export function motionChart(data, spec) {
     let cx = x;
     return spec.groups.map((g) => { const s = `<circle cx="${f1(cx + size * 0.35)}" cy="${f1(y - size * 0.35)}" r="${f1(size * 0.35)}" fill="${g.color}"/><text x="${f1(cx + size * 0.95)}" y="${f1(y)}" font-size="${size}" fill="${MUTED}">${esc(g.name)}</text>`; cx += size * 1.65 + textWidth(g.name, size); return s; }).join("");
   }
-  return { plot, tally, values, scales, key, at, isProjected: (t) => data.projectionFrom != null && t >= data.projectionFrom - 0.001 };
+  return { plot, tally, readout, values, scales, key, at, isProjected: (t) => data.projectionFrom != null && t >= data.projectionFrom - 0.001 };
 }
 
 export function inZone(z, x, y) {
@@ -229,14 +239,15 @@ export function card(chart, spec, t, { signature = "" } = {}) {
   const w = 1080, h = 1350, m = 44;
   const L = { w, h, left: m + 40, right: m, top: 262, bottom: 400, t: { tick: 30, label: 36, axis: 30, zone: 32 } };
   const year = Math.floor(t + 1e-6), projected = chart.isProjected(t), pct = chart.tally(t);
-  const rows = (spec.zones ?? []).map((z, i) => {
+  const own = chart.readout(t);
+  const rows = (own ? own.rows.map((r) => ({ num: r.num, lines: r.lines })) : (spec.zones ?? []).map((z, i) => ({ num: percent(pct[i]), lines: z.tally ?? [z.name] }))).map(({ num, lines }, i) => {
     const y = 1092 + i * 84;
-    return `<text x="${m + 132}" y="${y}" font-size="66" font-weight="700" text-anchor="end" fill="${INK}">${percent(pct[i])}</text><text x="${m + 152}" y="${y - 27}" font-size="30" fill="${MUTED}">${esc((z.tally ?? [z.name])[0])}</text><text x="${m + 152}" y="${y + 5}" font-size="30" fill="${MUTED}">${esc((z.tally ?? [])[1] ?? "")}</text>`;
+    return `<text x="${m + 132}" y="${y}" font-size="66" font-weight="700" text-anchor="end" fill="${INK}">${num}</text><text x="${m + 152}" y="${y - 27}" font-size="30" fill="${MUTED}">${esc(lines[0])}</text><text x="${m + 152}" y="${y + 5}" font-size="30" fill="${MUTED}">${esc(lines[1] ?? "")}</text>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FAMILY}"><rect width="${w}" height="${h}" fill="#fff"/>`
     + `<text x="${m}" y="86" font-size="${fit(spec.title, 60, w - 2 * m)}" font-weight="700" fill="${INK}">${esc(spec.title)}</text>`
     + `<text x="${m}" y="136" font-size="32" fill="${MUTED}">${esc(spec.subtitle)}</text>${chart.key(m, 190, 32)}`
-    + chart.plot(t, L) + rows
+    + chart.plot(t, L, { trail: own ? [own.id] : [] }) + rows
     + `<text x="${w - m}" y="1186" font-size="184" font-weight="700" text-anchor="end" letter-spacing="-5" fill="${INK}">${year}</text>`
     + (projected ? `<text x="${w - m}" y="1222" font-size="32" text-anchor="end" fill="${MUTED}">UN projection</text>` : "")
     + `<line x1="${m}" x2="${w - m}" y1="1242" y2="1242" stroke="${GRID}" stroke-width="2"/><text x="${m}" y="1290" font-size="26" fill="${FAINT}">${esc(spec.source)}</text>${signature}</svg>`;
