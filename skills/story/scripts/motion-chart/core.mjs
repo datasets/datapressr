@@ -77,13 +77,18 @@ export function motionChart(data, spec) {
       return { it, text, side: (n) => (typeof o.side === "object" ? Object.entries(o.side).filter(([from]) => +from <= times[n]).pop()?.[1] : o.side) ?? "right", w: textWidth(text, T.label, true), h: T.label, pos: [] };
     });
     const gap = T.label * 0.35;
+    // Two names in each other's way move apart up and down. One that sits on its own bubble holds its
+    // place, and the other goes the way its own side points.
+    const give = (p, q) => (p.held === q.held ? 0.5 : p.held ? 0.05 : 0.95);
+    const way = { top: -1, bottom: 1 };
+    const apart = (p, q, s) => (p.held && !q.held && way[q.side] ? -way[q.side] : q.held && !p.held && way[p.side] ? way[p.side] : s);
     let prev = null;
     for (let n = 0; n <= last; n++) {
       const P = labs.map(({ it, side, w, h }) => {
         if (it.x[n] == null) return null;
         const px = X(it.x[n]), py = Y(it.y[n]), r = R(it.size[n]);
         const d = { right: [r + gap + w / 2, 0], left: [-r - gap - w / 2, 0], top: [0, -r - gap - h / 2], bottom: [0, r + gap + h / 2], center: [0, 0] }[side(n)];
-        return { px, py, r, ix: px + d[0], iy: py + d[1], x: 0, y: 0 };
+        return { px, py, r, held: side(n) === "center", side: side(n), ix: px + d[0], iy: py + d[1], x: 0, y: 0 };
       });
       P.forEach((p, i) => { if (p) { const q = prev?.[i]; p.x = q ? p.ix + (q.x - q.ix) : p.ix; p.y = q ? p.iy + (q.y - q.iy) : p.iy; } });
       for (let k = 0; k < 60; k++) {
@@ -94,10 +99,12 @@ export function motionChart(data, spec) {
           if (i < j) {
             const ox = (labs[i].w + labs[j].w) / 2 + gap - Math.abs(p.x - q.x), oy = (labs[i].h + labs[j].h) / 2 + gap * 0.6 - Math.abs(p.y - q.y);
             if (ox > 0 && oy > 0) {
-              const s = p.y < q.y || (p.y === q.y && i < j) ? -1 : 1;
-              p.y += (s * oy) / 2; q.y -= (s * oy) / 2;
+              const s = apart(p, q, p.y < q.y || (p.y === q.y && i < j) ? -1 : 1);
+              const share = give(p, q);
+              p.y += s * oy * share; q.y -= s * oy * (1 - share);
             }
           }
+          if (p.held) continue;
           // off the other labelled bubbles
           const cx = Math.max(p.x - labs[i].w / 2, Math.min(q.px, p.x + labs[i].w / 2)), cy = Math.max(p.y - labs[i].h / 2, Math.min(q.py, p.y + labs[i].h / 2));
           const dx = cx - q.px, dy = cy - q.py, dist = Math.hypot(dx, dy) || 0.01, need = q.r + 2 - dist;
@@ -123,7 +130,7 @@ export function motionChart(data, spec) {
       if (!p || !q) continue;
       const ax = X(a.it.x[n]) + p[0], ay = Y(a.it.y[n]) + p[1], bx = X(b.it.x[n]) + q[0], by = Y(b.it.y[n]) + q[1];
       const oy = (a.h + b.h) / 2 + gap * 0.3 - Math.abs(ay - by);
-      if ((a.w + b.w) / 2 + gap - Math.abs(ax - bx) > 0 && oy > 0) { const s = ay < by ? -1 : 1; p[1] += (s * oy) / 2; q[1] -= (s * oy) / 2; }
+      if ((a.w + b.w) / 2 + gap - Math.abs(ax - bx) > 0 && oy > 0) { const sa = { side: a.side(n), held: a.side(n) === "center" }, sb = { side: b.side(n), held: b.side(n) === "center" }, s = apart(sa, sb, ay < by ? -1 : 1), share = give(sa, sb); p[1] += s * oy * share; q[1] -= s * oy * (1 - share); }
     }
     cache.set(key, labs);
     return labs;
