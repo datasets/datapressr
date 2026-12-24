@@ -61,7 +61,7 @@ export function motionChart(data, spec) {
     const it = items.find((d) => d.id === id) ?? items.find((d) => d.name === spec.readout.item || d.id === spec.readout.item);
     if (!it) throw new Error(`readout: no item called "${spec.readout.item}"`);
     const [i, j, k] = at(t), n = k > 0.999 ? j : i;
-    return { id: it.id, name: it.name, rows: spec.readout.rows.map((r) => ({ ...r, num: it[r.field][n] == null ? "–" : `${it[r.field][n].toFixed(r.decimals ?? 0)}${r.suffix ?? ""}` })) };
+    return { id: it.id, name: it.name, rows: spec.readout.rows.map((r) => ({ ...r, num: it[r.field][n] == null ? "–" : `${r.prefix ?? ""}${(it[r.field][n] / (r.divide ?? 1)).toFixed(r.decimals ?? 0)}${r.suffix ?? ""}` })) };
   }
 
   const log = { x: spec.x.scale === "log", y: spec.y.scale === "log" };

@@ -24,7 +24,7 @@ Look at stills from the start, middle and end before making the video. A 74-year
 | `x`, `y` | `domain`, `ticks`, `label`; `scale: "log"` for money and other wide ranges; `short` and `tip` (decimals) for the page's pop-up. |
 | `groups` | Name and colour of each group. Keep to five, each at least 3:1 on white. |
 | `zones` | Optional shaded boxes. The picture counts the share of total `size` in each one, every year: this is what turns moving dots into an argument. Bounds are `[from, to)`; `null` means open. |
-| `readout` | Optional, in place of the counts from `zones`, for a story about one place: `{ "item": "Eswatini", "rows": [{ "field": "y", "lines": ["years of life", "expected at birth"], "short": "years of life expectancy" }] }`. The picture shows that item's own numbers and draws its path; on the page they follow whichever bubble the reader picks. |
+| `readout` | Optional, in place of the counts from `zones`, for a story about one place: `{ "item": "Eswatini", "rows": [{ "field": "y", "lines": ["years of life", "expected at birth"], "short": "years of life expectancy" }] }`. Each row can also take `prefix`, `suffix`, `decimals` and `divide` (`"prefix": "$", "divide": 1000, "suffix": "k"` gives $19k). The picture shows that item's own numbers and draws its path; on the page they follow whichever bubble the reader picks. |
 | `lines` | Optional dashed levels: `[{ "y": 2.1, "label": "Replacement level" }]`. |
 | `labels` | Which things to name, and the side to try first (`left`, `right`, `top`, `bottom`, `center`), or a side by year (`{ "1950": "left", "1960": "right" }`) when a crowd moves around it. Six or seven at most. `phoneText` shortens a name, `phone: false` drops it on phones. |
 | `names` | Plainer names for source names. |
