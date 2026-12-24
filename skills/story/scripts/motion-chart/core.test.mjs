@@ -32,3 +32,11 @@ test("a readout gives one item's own numbers, in whole years", () => {
   assert.match(card(c, { ...spec, readout: {} }, 2001), /60%/);
   assert.equal(motionChart(data, spec).readout(2000), null);
 });
+test("a readout can follow two items, each with its own row", () => {
+  const c = motionChart(data, { ...spec, readout: { item: "A", with: ["B"], name: "Now", rows: [{ field: "x", item: "A", lines: ["a"] }, { field: "x", item: "B", lines: ["b"] }], picked: [{ field: "y", lines: ["y"] }] } });
+  const r = c.readout(2001);
+  assert.deepEqual([r.ids, r.name, r.rows.map((x) => x.num)], [["a", "b"], "Now", ["60", "90"]]);
+  const p = c.readout(2001, "b"); // the reader's own choice
+  assert.deepEqual([p.ids, p.name, p.rows.map((x) => x.num)], [["b"], "B", ["8"]]);
+  assert.throws(() => motionChart(data, { ...spec, readout: { item: "A", with: ["Z"], rows: [] } }).readout(2001), /no item called "Z"/);
+});

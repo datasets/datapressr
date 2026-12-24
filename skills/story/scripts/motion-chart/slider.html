@@ -73,7 +73,7 @@ function draw() {
   const L = lay = { w, h, left: narrow ? 20 : 26, right: 6, top: narrow ? 20 : 22, bottom: narrow ? 36 : 40, t: narrow ? { tick: 12, label: 13, axis: 12.5, zone: 12 } : { tick: 13, label: 15, axis: 14, zone: 14 } };
   const own = chart.readout(t, picked);
   box.querySelector("svg")?.remove();
-  box.insertAdjacentHTML("afterbegin", `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${chart.plot(t, L, { trail: picked ? [picked] : own ? [own.id] : [], pinned: picked ? [picked] : [] })}</svg>`);
+  box.insertAdjacentHTML("afterbegin", `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${chart.plot(t, L, { trail: picked ? [picked] : own?.ids ?? [], pinned: picked ? [picked] : [] })}</svg>`);
   const y = Math.floor(t + 1e-6), p = chart.isProjected(t);
   $("year").textContent = y; s.value = y; s.setAttribute("aria-valuetext", `${y}${p ? ", projection" : ""}`);
   $("kind").textContent = p ? words.projection ?? "Projection" : words.estimate ?? ""; $("kind").className = p ? "kind p" : "kind";

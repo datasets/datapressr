@@ -58,10 +58,16 @@ export function motionChart(data, spec) {
   /** One thing's own numbers at the whole time step containing t: spec.readout, for a story about it. */
   function readout(t, id) {
     if (!spec.readout) return null;
-    const it = items.find((d) => d.id === id) ?? items.find((d) => d.name === spec.readout.item || d.id === spec.readout.item);
-    if (!it) throw new Error(`readout: no item called "${spec.readout.item}"`);
+    const ro = spec.readout, find = (name) => {
+      const f = items.find((d) => d.name === name || d.id === name);
+      if (!f) throw new Error(`readout: no item called "${name}"`);
+      return f;
+    };
+    const chosen = items.find((d) => d.id === id), main = chosen ?? find(ro.item);
     const [i, j, k] = at(t), n = k > 0.999 ? j : i;
-    return { id: it.id, name: it.name, rows: spec.readout.rows.map((r) => ({ ...r, num: it[r.field][n] == null ? "–" : `${r.prefix ?? ""}${(it[r.field][n] / (r.divide ?? 1)).toFixed(r.decimals ?? 0)}${r.suffix ?? ""}` })) };
+    // ro.with: more items to follow; a row can name its own item; ro.picked: the rows for an item the reader taps
+    const rows = chosen ? ro.picked ?? ro.rows.filter((r) => !r.item) : ro.rows;
+    return { id: main.id, ids: chosen ? [main.id] : [main, ...(ro.with ?? []).map(find)].map((d) => d.id), name: chosen ? main.name : ro.name ?? main.name, rows: rows.map((r) => [r, chosen || !r.item ? main : find(r.item)]).map(([r, it]) => ({ ...r, num: it[r.field][n] == null ? "–" : `${r.prefix ?? ""}${(it[r.field][n] / (r.divide ?? 1)).toFixed(r.decimals ?? 0)}${r.suffix ?? ""}` })) };
   }
 
   const log = { x: spec.x.scale === "log", y: spec.y.scale === "log" };
@@ -182,7 +188,7 @@ export function motionChart(data, spec) {
       out.push(`<text x="${f1(tx)}" y="${f1(ty)}" font-size="${u}" font-weight="700" text-anchor="${b ? "end" : "start"}" fill="${MUTED}">${esc(z.name)}</text>`);
       if (beside) out.push(`<path d="M${f1(tx + u * 0.35)} ${f1(ty - u * 0.35)}h${f1(u)}m${f1(-u * 0.35)} ${f1(-u * 0.3)}l${f1(u * 0.35)} ${f1(u * 0.3)}l${f1(-u * 0.35)} ${f1(u * 0.3)}" fill="none" stroke="${MUTED}" stroke-width="${f1(u / 11)}"/>`);
     });
-    const star = spec.readout?.item, first = (d) => d.it.name === star || d.it.id === star; // the story's own item is drawn on top
+    const stars = [spec.readout?.item, ...(spec.readout?.with ?? [])], first = (d) => stars.includes(d.it.name) || stars.includes(d.it.id); // the story's own items are drawn on top
     const draw = items.map((it) => ({ it, x: val(it.x, p), y: val(it.y, p), s: val(it.size, p) })).filter((d) => d.x != null && d.y != null && d.s != null).sort((a, b) => first(a) - first(b) || b.s - a.s);
     const sw = f1(Math.max(0.75, T.tick / 18));
     for (const id of trail) {
@@ -247,7 +253,7 @@ export function card(chart, spec, t, { signature = "" } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FAMILY}"><rect width="${w}" height="${h}" fill="#fff"/>`
     + `<text x="${m}" y="86" font-size="${fit(spec.title, 60, w - 2 * m)}" font-weight="700" fill="${INK}">${esc(spec.title)}</text>`
     + `<text x="${m}" y="136" font-size="32" fill="${MUTED}">${esc(spec.subtitle)}</text>${chart.key(m, 190, 32)}`
-    + chart.plot(t, L, { trail: own ? [own.id] : [] }) + rows
+    + chart.plot(t, L, { trail: own?.ids ?? [] }) + rows
     + `<text x="${w - m}" y="1186" font-size="184" font-weight="700" text-anchor="end" letter-spacing="-5" fill="${INK}">${year}</text>`
     + (projected ? `<text x="${w - m}" y="1222" font-size="32" text-anchor="end" fill="${MUTED}">UN projection</text>` : "")
     + `<line x1="${m}" x2="${w - m}" y1="1242" y2="1242" stroke="${GRID}" stroke-width="2"/><text x="${m}" y="1290" font-size="26" fill="${FAINT}">${esc(spec.source)}</text>${signature}</svg>`;
