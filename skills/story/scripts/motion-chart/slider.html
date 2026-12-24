@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%TITLE%</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#fff;color:#111827;font-family:Helvetica,Arial,"Liberation Sans",sans-serif}
+  body{display:flex;flex-direction:column;padding:2px 2px 4px;min-height:420px}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+  .year{font-size:60px;line-height:.9;font-weight:700;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+  .kind{font-size:13px;color:#4b5563;margin-top:5px;min-height:16px;white-space:nowrap}
+  .kind.p{color:#c2410c;font-weight:700}
+  .tally{white-space:nowrap;font-size:14px;line-height:1.3;color:#4b5563;text-align:right}
+  .tally b{color:#111827;font-size:19px;font-variant-numeric:tabular-nums}
+  .key{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:13px;color:#4b5563;margin:8px 0 2px}
+  .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+  #plot{flex:1;min-height:0;position:relative;overflow:hidden}
+  #plot svg{display:block;position:absolute;inset:0}
+  #tip{position:absolute;pointer-events:none;background:#111827;color:#fff;font-size:13px;line-height:1.35;padding:6px 9px;border-radius:5px;display:none;max-width:220px;z-index:2}
+  .controls{display:flex;align-items:center;gap:12px;margin-top:4px}
+  button,select{font:inherit;font-size:15px;color:#111827;background:#fff;border:1px solid #6b7280;border-radius:6px;height:44px;padding:0 12px;cursor:pointer}
+  button.play{background:#111827;color:#fff;border-color:#111827;width:84px;flex:none;font-weight:700}
+  .track{flex:1;min-width:0}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;display:block}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--track)}
+  input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--track)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#1d4ed8;border:3px solid #fff;box-shadow:0 0 0 1px #6b7280}
+  input[type=range]::-moz-range-thumb{width:21px;height:21px;border-radius:50%;background:#1d4ed8;border:3px solid #fff;box-shadow:0 0 0 1px #6b7280}
+  :focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+  .ends{position:relative;height:16px;font-size:12px;color:#6b7280;margin-top:-8px}
+  .ends span{position:absolute;white-space:nowrap}
+  .more{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:13px;color:#4b5563}
+  .more select{height:36px;font-size:14px;max-width:190px;flex:none}
+  .foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;margin-top:7px;padding-top:5px}
+  .foot svg{flex:none}
+  @media (max-width:520px){.year{font-size:46px}.tally{font-size:12.5px}.tally b{font-size:17px}.key{gap:2px 10px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="top"><div><div class="year" id="year"></div><div class="kind" id="kind" aria-live="polite"></div></div><div class="tally" id="tally"></div></div>
+<div class="key" id="key"></div>
+<div id="plot" role="img"></div>
+<div class="controls"><button class="play" id="play">Play</button><div class="track"><input type="range" id="slider"><div class="ends" id="ends"></div></div></div>
+<div class="more"><select id="find" aria-label="Find one and trace its path"></select><span id="hint"></span></div>
+<div class="foot"><span id="source"></span><svg width="300" height="22" viewBox="0 0 300 22" role="img" aria-label="DataHub">%SIGNATURE%</svg></div>
+<script>
+/*CORE*/
+const spec = /*SPEC*/null, data = /*DATA*/null;
+const $ = (id) => document.getElementById(id), { times } = data, first = times[0], end = times[times.length - 1];
+const tail = data.projectionFrom ?? end + 1, stop = Math.min(end, data.projectionFrom ? tail - 1 : end);
+let lay, t = spec.slider?.start ?? first, playing = false, clock = 0, picked = null, chart, narrow = null;
+const words = spec.words ?? {};
+const s = $("slider"); s.min = first; s.max = end; s.step = 1; s.setAttribute("aria-label", "Year");
+const share = (y) => (100 * (y - first)) / (end - first);
+s.style.setProperty("--track", data.projectionFrom ? `linear-gradient(90deg,#8b929d ${share(stop)}%,transparent ${share(stop)}%),repeating-linear-gradient(90deg,#8b929d 0 4px,#e5e7eb 4px 8px)` : "#8b929d");
+$("ends").innerHTML = `<span style="left:0">${first}</span>` + (data.projectionFrom ? `<span style="left:${share(stop)}%;transform:translateX(-50%)">${stop}, last estimate</span>` : "") + `<span style="right:0">${end}</span>`;
+$("key").innerHTML = spec.groups.map((g) => `<span><i style="background:${g.color}"></i>${g.name}</span>`).join("");
+$("source").textContent = spec.sliderSource ?? spec.source;
+$("hint").textContent = words.hint ?? "Tap a bubble to name it and trace its path.";
+$("find").innerHTML = `<option value="">${words.find ?? "Find a country"}</option>` + [...data.items].sort((a, b) => a.name.localeCompare(b.name)).map((d) => `<option value="${d.id}">${d.name}</option>`).join("");
+
+function setup() {
+  const n = innerWidth < 520;
+  if (n === narrow) return;
+  narrow = n;
+  chart = motionChart(data, { ...spec, labels: Object.fromEntries(Object.entries(spec.labels ?? {}).filter(([, o]) => !(n && o.phone === false)).map(([k, o]) => [k, { ...o, text: (n && o.phoneText) || o.text }])) });
+}
+function draw() {
+  setup();
+  const box = $("plot"), w = box.clientWidth, h = box.clientHeight;
+  const L = lay = { w, h, left: narrow ? 20 : 26, right: 6, top: narrow ? 20 : 22, bottom: narrow ? 36 : 40, t: narrow ? { tick: 12, label: 13, axis: 12.5, zone: 12 } : { tick: 13, label: 15, axis: 14, zone: 14 } };
+  box.querySelector("svg")?.remove();
+  box.insertAdjacentHTML("afterbegin", `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${chart.plot(t, L, { trail: picked ? [picked] : [], pinned: picked ? [picked] : [] })}</svg>`);
+  const y = Math.floor(t + 1e-6), p = chart.isProjected(t);
+  $("year").textContent = y; s.value = y; s.setAttribute("aria-valuetext", `${y}${p ? ", projection" : ""}`);
+  $("kind").textContent = p ? words.projection ?? "Projection" : words.estimate ?? ""; $("kind").className = p ? "kind p" : "kind";
+  let n = times.indexOf(y); if (n < 0) n = 0;
+  const pct = data.tallies[n];
+  $("tally").innerHTML = (words.tally ? `<div>${words.tally}</div>` : "") + (spec.zones ?? []).map((z, i) => `<div><b>${percent(pct[i])}</b> ${z.short ?? z.name}</div>`).join("");
+  box.setAttribute("aria-label", `${spec.title} ${y}. ` + (spec.zones ?? []).map((z, i) => `${z.name}: ${percent(pct[i]).replace("&lt;", "under ")}`).join(". "));
+}
+function play(on) { playing = on; $("play").textContent = on ? "Pause" : "Play"; if (on) { if (t >= stop) t = first; clock = performance.now(); requestAnimationFrame(tick2); } }
+function tick2(now) {
+  if (!playing) return;
+  t = Math.min(stop, t + (Math.min(100, now - clock) / 1000) / (spec.slider?.secondsPerStep ?? 0.25)); clock = now; draw();
+  if (t >= stop) play(false); else requestAnimationFrame(tick2);
+}
+$("play").onclick = () => play(!playing);
+s.oninput = () => { play(false); t = +s.value; draw(); };
+const pick = (id) => { picked = id && id !== picked ? id : null; $("find").value = picked ?? ""; draw(); };
+$("find").onchange = (e) => { picked = null; pick(e.target.value || null); };
+const tip = $("tip") ?? $("plot").appendChild(Object.assign(document.createElement("div"), { id: "tip" }));
+// the nearest bubble within a finger's reach; small ones win where they sit on top of big ones
+function nearest(e) {
+  const b = $("plot").getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top, { X, Y, R } = chart.scales(lay);
+  let best = null, score = e.pointerType === "mouse" ? 5 : 14;
+  for (const d of data.items) {
+    const v = chart.values(d, t);
+    if (v.x == null || v.y == null || v.size == null) continue;
+    const r = R(v.size), gap = Math.hypot(X(v.x) - mx, Y(v.y) - my) - r, k = gap > 0 ? gap : r / 1e3 - 1;
+    if (k < score) { score = k; best = d; }
+  }
+  return best;
+}
+$("plot").addEventListener("click", (e) => pick(nearest(e)?.id ?? null));
+$("plot").addEventListener("pointermove", (e) => {
+  const d = nearest(e);
+  $("plot").style.cursor = d ? "pointer" : "";
+  if (!d) { tip.style.display = "none"; return; }
+  const v = chart.values(d, t), b = $("plot").getBoundingClientRect(), n = (x, k) => (Math.round(x * 10 ** k) / 10 ** k).toLocaleString("en-US", { minimumFractionDigits: k });
+  tip.textContent = ""; tip.append(Object.assign(document.createElement("b"), { textContent: d.name }), document.createElement("br"), `${spec.x.short ?? spec.x.label}: ${n(v.x, spec.x.tip ?? 0)}`, document.createElement("br"), `${spec.y.short ?? spec.y.label}: ${n(v.y, spec.y.tip ?? 1)}`);
+  tip.style.display = "block";
+  tip.style.left = `${Math.min(b.width - tip.offsetWidth - 4, Math.max(4, e.clientX - b.left + 12))}px`; tip.style.top = `${Math.max(2, e.clientY - b.top - tip.offsetHeight - 10)}px`;
+});
+$("plot").addEventListener("pointerleave", () => { tip.style.display = "none"; });
+addEventListener("resize", draw);
+draw();
+</script>
+</body>
+</html>
