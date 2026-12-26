@@ -27,6 +27,7 @@ Follow step 1 of the `archive` skill. Then:
 | Licence and size | Host |
 |---|---|
 | Open licence stated by the source, up to about 10 MB | a tidy copy of the whole dataset |
+| No formal licence, but the publisher says in writing, in public, that the data may be reused (its terms page, a maintainer's post) | the same. `licenses`: a short name such as "Reuse allowed by its makers" and the link; quote the sentence under Getting the data |
 | Open licence, larger | a useful extract or headline table under 5 MB, with links to the full files |
 | Not open, or none stated | nothing: screenshot and links only, `licenses` says what you found ("No licence stated" with the page), and no chart |
 
@@ -50,7 +51,7 @@ Our own picture of the page where the data lives (the download or data page, not
 npx -y playwright@1 screenshot --channel=chrome --user-agent="DataHub (datahub.io)" --viewport-size=1280,800 --wait-for-timeout=4000 "<page URL>" <name>/screenshot.png
 ```
 
-Open it and look. A cookie banner over it: don't click Accept. Use a page without one, or crop the banner off: take the picture taller (`--viewport-size=1280,1100`), then keep the top 800 pixels with `sips -c 800 1280 --cropOffset 1 1 <name>/screenshot.png` (Mac) or `convert <name>/screenshot.png -crop 1280x800+0+0 <name>/screenshot.png`. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
+Open it and look. It must show the data or its chart, not a menu: if the first 800 pixels don't, take it taller and crop lower (`--cropOffset <pixels from the top> <from the left>`). A cookie banner over it: don't click Accept. Use a page without one, or crop the banner off: take the picture taller (`--viewport-size=1280,1100`), then keep the top 800 pixels with `sips -c 800 1280 --cropOffset 1 1 <name>/screenshot.png` (Mac) or `convert <name>/screenshot.png -crop 1280x800+0+0 <name>/screenshot.png`. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
 
 ## 3. Write `datapackage.json`
 
@@ -83,7 +84,7 @@ node <validate skill>/scripts/validate-datapackage.mjs <name>
 
 ## 5. The independent check
 
-Someone who did not make the entry checks it before it goes public, with the brief in the `publish-core` skill (`../publish-core/references/independent-check.md` from this folder). Add to it: is the screenshot of the right page and readable, do the download links open, and does any hosted file hold personal data? The repo is public, so don't add a `FACTS.md`: put the result (who checked, what they found, what you changed) in the commit message.
+Someone who did not make the entry checks it before it goes public, with the brief in the `publish-core` skill (`../publish-core/references/independent-check.md` from this folder). Add to it: is the screenshot of the right page and readable, do the download links open, and does any hosted file hold personal data? For an entry that only links, the checker recomputes the numbers from the source and skips the parts about CSVs, charts and refresh. The repo is public, so don't add a `FACTS.md`: put the result (who checked, what they found, what you changed) in the commit message.
 
 ## 6. Publish and look
 

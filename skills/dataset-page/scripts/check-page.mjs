@@ -169,7 +169,9 @@ export function checkPage(dir) {
     if (hosted) {
       const c = commons.cached;
       if (!c?.date || !c?.source || !c?.path) error("commons.cached: hosted data needs {date, source, path}");
-      if (![].concat(pkg.licenses ?? []).some((l) => /^(CC0|CC-BY(-SA)?-\d|PDDL|ODC-BY|ODbL|OGL|US-PD|other-pd|MIT|Apache|BSD|Unicode)/i.test(l.name))) error("licenses: hosted data needs an open licence stated by the source; otherwise host nothing and link");
+      // The publisher's own written permission counts too, if the README links to it.
+      const own = (l) => l.path && readme.includes(l.path) && !/no licen[cs]e|not stated|unknown|unclear|non-?commercial|\b(NC|ND)\b/i.test(l.name);
+      if (![].concat(pkg.licenses ?? []).some((l) => own(l) || /^(CC0|CC-BY(-SA)?-\d|PDDL|ODC-BY|ODbL|OGL|US-PD|other-pd|MIT|Apache|BSD|Unicode)/i.test(l.name))) error("licenses: hosted data needs an open licence (SPDX name) or the publisher's own written permission, linked in the README; otherwise host nothing and link");
       if (!/snapshot/i.test(readme)) error('README.md: say under Caveats that our copy is a snapshot with its date');
     }
   }

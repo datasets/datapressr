@@ -43,6 +43,14 @@ test("a dot limited by a filter to one point is not a dot on every point", () =>
   assert.deepEqual(errors, []);
 });
 
+test("a Commons entry may host data under the publisher's own written permission, if the README links to it", () => {
+  const terms = "https://example.org/terms", say = (name, readme) => check((p) => { p.commons = { type: "dataset" }; p.licenses = [{ name, path: terms }]; }, readme).errors.filter((e) => /hosted data needs an open licence/.test(e)).length;
+  assert.equal(say("Reuse allowed by its makers", `${README}\n[terms](${terms})`), 0);
+  assert.equal(say("Reuse allowed by its makers", README), 1);
+  assert.equal(say("No licence stated", `${README}\n[terms](${terms})`), 1);
+  assert.equal(say("CC-BY-NC-4.0", `${README}\n[terms](${terms})`), 1);
+});
+
 test("a page written to the rules has no errors or warnings", () => {
   assert.deepEqual(check(), { errors: [], warnings: [] });
 });
