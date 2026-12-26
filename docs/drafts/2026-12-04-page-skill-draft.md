@@ -18,6 +18,7 @@ description: "Use when writing or reviewing what a reader sees on a dataset's Da
 - **Two sentences, about 150 to 250 characters: what it is, then the one striking fact.** "How many nuclear warheads each country has held every year since 1945. The world's arsenal peaked at about 70,000 in 1986; stockpiles are rising again."
 - **No caveats, credits, update schedule or series codes.** Those belong in the README and `sources`. Hand-made descriptions are 99 to 379 characters; agent-wave ones ran 500 to 1,270.
 - **Round numbers as a person says them** (70,000 not 70,374; exact values stay in the data and README).
+- **Method detail stays out, of the description and of the README's opening lines.** Source table and line numbers, release dates and coverage edge cases ("Table 2.4.5U ... lines 1, 209, 210 and 226", "Release of 25 November 2026") go in the README's method section *(Rufus, 5 Dec, on us-gambling-spending; story `writing.md` rule 17)*.
 
 ## Charts (views)
 
