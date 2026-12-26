@@ -57,7 +57,7 @@ Open it and look. A cookie banner over it: don't click Accept. Use a page withou
 Look at `sms-spam-collection/datapackage.json` in the repo and follow its shape:
 
 - `title`: the dataset's own name, then what it is. "OpenNGC: 13,400 objects in the night sky, most of them galaxies". Under 90 characters.
-- `description`: two or three sentences, up to 300 characters: what makes it interesting, with a number, then what it is.
+- `description`: two or three sentences, up to 300 characters: what makes it interesting, with a number, then what it is. If we host only counts or an extract, end with that, because the page has a large Download button: "Counts are here; the full list is at SecLists."
 - `homepage`, `image` (`"screenshot.png"`), `licenses`, `sources` (who makes it, linked), `keywords` (five or more, ending with "commons").
 - `commons`: `type` (`dataset` or `catalogue`), `access` (`["download"]`, `"api"`, `"web"`), `status` (`"curated"`), `core` (`null`, or our Core dataset on the same thing), `checked` (today), `screenshot`, and for hosted data `cached: { "date", "source", "path" }` (with several files, `path` is the one the chart draws).
 - `resources`: the hosted files first. With nothing hosted, the source's real files; one labelled access page only when there is no single file.
@@ -70,7 +70,7 @@ No title line, no "this is a Commons entry". In this order:
 1. An opening paragraph: what it is, with a number and a date, and why anyone cares.
 2. `![<what the picture shows>](screenshot.png)` and a caption: `*Screenshot of [site](link), taken 26 Dec 2026.*`
 3. `## What it's good for`: two concrete questions it can answer.
-4. `## Getting the data`: what is hosted here (linked), what is at the source (linked, with sizes and format), the licence with its link, and who to credit.
+4. `## Getting the data`: what is hosted here (linked), what is at the source (linked, with sizes and format), a newer or better version if there is one (named and linked), the licence with its link, and who to credit.
 5. `## Caveats`: for hosted data first "Our copy is a snapshot taken on <date>. We don't maintain it: go to the source for updates." Then what a user would trip over: duplicates, gaps, codes, changes you made.
 
 The rules for wording, testing claims and charts are the `dataset-page` skill's, sections 2 to 5. Run its two scripts on the folder and open every picture (an entry that only links out has no chart, so the preview has nothing to draw):
