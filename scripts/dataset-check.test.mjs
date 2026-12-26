@@ -383,3 +383,8 @@ test("people's email addresses in the data or the archived file are caught, an o
   writeFileSync(join(dir, "data/bad.csv"), "name,contact\nA,a@example.org\n");
   assert.deepEqual(emailFiles(dir).map((x) => [x.file, x.count]).sort(), [["archive/list.dat", 6], ["data/bad.csv", 1]]);
 });
+
+test("an axis of counts from 0 to 2,200 is not a time axis", () => {
+  assert.deepEqual(cappedTimeAxes({ x: { domain: [0, 2200] } }), []);
+  assert.deepEqual(cappedTimeAxes({ x: { domain: [1970, 2025] } }), [2025]);
+});

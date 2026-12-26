@@ -52,7 +52,7 @@ export function cappedTimeAxes(spec) {
     const dom = o.x?.scale?.domain ?? o.x?.domain;   // Vega-Lite, then Plot
     if (Array.isArray(dom) && dom.length === 2) {
       const end = dom[1];
-      if ((typeof end === "number" && end >= 1800 && end <= 2200) || (typeof end === "string" && /^\d{4}(-\d\d){0,2}$/.test(end))) ends.push(end);
+      if ((typeof end === "number" && end >= 1800 && end <= 2200 && dom[0] !== 0) || (typeof end === "string" && /^\d{4}(-\d\d){0,2}$/.test(end))) ends.push(end);
     }
     Object.values(o).forEach(visit);
   };
