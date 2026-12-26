@@ -20,7 +20,7 @@ Two levels:
 |---|---|---|---|
 | 1 | `datapackage.json` passes `validate-datapackage.mjs` with no errors (metadata, README MDX; for a new dataset also every CSV value against the schema) | error | error (values not checked nightly: cheap and fast; rule 15 covers the data) |
 | 2 | `name` is URL-safe and equals the repo (directory) name; `title` and `description` are set | error | warning |
-| 3 | **Open licence:** `licenses` names one on the allowlist below | error | warning |
+| 3 | **Licence recorded:** `licenses` names one on the open list below, or records the source's own terms (short name, `path` to them, and the same link under the README's "Source and licence"), which passes with a warning | error | warning |
 | 4 | **Clear primary source:** `sources` has at least one entry with an `http(s)` `path` | error | warning |
 | 5 | Every resource has a `schema` with typed fields; identifying columns have a `primaryKey` | error | warning |
 | 6 | **Upkeep declared at birth:** `upkeep.mode` is `frozen` (with `upkeep.snapshot`, a date) or `living` (with `upkeep.refresh`, a cadence, and `upkeep.workflow`, a scheduled GitHub Actions file that exists) | error | warning |
@@ -34,7 +34,7 @@ Two levels:
 | 14 | **Name is free** (`--prepublish`): `datahub.io/core/<name>` returns 404 before the first link, so a link never overwrites another dataset | error | – |
 | 15 | **The data is there** (`scripts/data-health.mjs`): every data file (each resource path plus everything under `data/`) is present, parses, has rows, is not an error page, has not shrunk below 80% of the previous version (tables under 10 rows exempt; `upkeep.gate.minRatio` overrides) and keeps its header (a header change is allowed when the `datapackage.json` schema changed with it, or `upkeep.gate.allowSchemaChange` is set). Baseline: `HEAD` in a refresh (the gate), last night's and a month ago's report in the nightly | error | error |
 
-**Open licence allowlist:** `CC0-1.0`, `PDDL-1.0`, `CC-BY-4.0`, `CC-BY-3.0`, `ODC-BY-1.0`, `ODbL-1.0`, `CC-BY-SA-4.0`, `OGL-UK-3.0`, `Unicode-3.0` (Unicode License V3, OSI-approved; Unicode CLDR and UCD data), `US-PD` (works of the US federal government), `other-pd` (public domain, stated by the source). Anything else, or a licence we inferred rather than read on the source's site, goes to a human (Must rule 1).
+**Open licence allowlist:** `CC0-1.0`, `PDDL-1.0`, `CC-BY-4.0`, `CC-BY-3.0`, `CC-BY-3.0-IGO`, `ODC-BY-1.0`, `ODbL-1.0`, `CC-BY-SA-4.0`, `OGL-UK-3.0`, `Unicode-3.0` (Unicode License V3, OSI-approved; Unicode CLDR and UCD data), `US-PD` (works of the US federal government), `other-pd` (public domain, stated by the source). Anything else is recorded as what it is, never as an open licence the source did not grant (owner, 4 Dec 2026: semi-closed sources are fine). Terms that forbid republishing rule the dataset out of Core.
 
 ## `upkeep` in `datapackage.json`
 

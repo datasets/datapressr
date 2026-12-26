@@ -1,0 +1,87 @@
+---
+name: commons-entry
+description: "Use when adding, improving or publishing an entry at datahub.io/commons: a page for a good dataset or catalogue that someone else maintains (Kaggle or UCI classics, research databases, community and official catalogues), including its screenshot, small hosted copy, chart and licence. Also when a source's terms or size rule out a Core dataset."
+---
+
+# Make a DataHub Commons entry
+
+**The Commons is a wiki of good data other people maintain.** We say what it is, what it is good for and how to get it, show a picture of where it lives and, where the licence allows, host a small copy with a chart. (Data we clean, keep current and answer for is Core: the `publish-core` skill.)
+
+An entry needs data that is free to get and has substance. No sales pages; write in our words, not the publisher's.
+
+Entries live as folders in one repo, and `./publish.sh` links a folder to its page. You need write access to `github.com/datasets`, and `gh` and `dh` signed in.
+
+```sh
+gh repo clone datasets/commons-datasets -- --depth 1 && cd commons-datasets && mkdir <name>
+```
+
+`<name>` is the dataset's own name (`openngc`, `palmer-penguins`). Stop if the folder or `https://datahub.io/commons/<name>` exists: improve that entry instead.
+
+## 1. Read the terms, then decide what to host
+
+Follow step 1 of the `archive` skill. Then:
+
+| Licence and size | Host |
+|---|---|
+| Open licence stated by the source, up to about 10 MB | a tidy copy of the whole dataset |
+| Open licence, larger | a useful extract or headline table under 5 MB, with links to the full files |
+| Not open, or none stated | nothing: screenshot and links only, `licenses` says what you found ("No licence stated" with the page), and no chart |
+
+**People in the data?** Names, phone numbers, messages, addresses, health or credit records: host counts or summaries, not the raw rows, even under an open licence. Offensive text likewise.
+
+Hosted files follow the `structure` skill: tidy CSV, typed schema, `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file.
+
+## 2. Take the screenshot
+
+Our own picture of the page where the data lives (the download or data page, not the marketing home page), saved as `screenshot.png`:
+
+```sh
+npx -y playwright@1 screenshot --channel=chrome --viewport-size=1280,800 --wait-for-timeout=4000 "<page URL>" <name>/screenshot.png
+```
+
+Open it and look. A cookie banner over it: use a page without one, or close it by hand in a browser and capture again. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
+
+## 3. Write `datapackage.json`
+
+Look at `openngc/datapackage.json` in the repo and follow its shape:
+
+- `title`: the dataset's own name, then what it is. "OpenNGC: 13,400 objects in the night sky, most of them galaxies". Under 90 characters.
+- `description`: two sentences, up to 300 characters: what makes it interesting, with a number, and what it is.
+- `homepage`, `image` (`"screenshot.png"`), `licenses`, `sources` (who makes it, linked), `keywords` (five or more, ending with "commons").
+- `commons`: `type` (`dataset` or `catalogue`), `access` (`["download"]`, `"api"`, `"web"`), `status` (`"curated"`), `core` (`null`, or our Core dataset on the same thing), `checked` (today), `screenshot`, and for hosted data `cached: { "date", "source", "path" }`.
+- `resources`: the hosted files first. With nothing hosted, the source's real files; one labelled access page only when there is no single file.
+- `views`: one chart for hosted data.
+
+## 4. Write `README.md`
+
+No title line, no "this is a Commons entry". In this order:
+
+1. An opening paragraph: what it is, with a number and a date, and why anyone cares.
+2. `![<what the picture shows>](screenshot.png)` and a caption: `*Screenshot of [site](link), taken 26 Dec 2026.*`
+3. `## What it's good for`: two concrete questions it can answer.
+4. `## Getting the data`: what is hosted here (linked), what is at the source (linked, with sizes and format), the licence with its link, and who to credit.
+5. `## Caveats`: for hosted data first "Our copy is a snapshot taken on <date>. We don't maintain it: go to the source for updates." Then what a user would trip over: duplicates, gaps, codes, changes you made.
+
+The rules for wording, testing claims and charts are the `dataset-page` skill's, sections 2 to 5. Run its two scripts on the folder and open every picture:
+
+```sh
+node <dataset-page skill>/scripts/check-page.mjs <name> --links
+node <dataset-page skill>/scripts/look.mjs preview <name>
+node <validate skill>/scripts/validate-datapackage.mjs <name>
+```
+
+## 5. The independent check
+
+Someone who did not make the entry checks it before it goes public, with the brief in the `publish-core` skill (`../publish-core/references/independent-check.md` from this folder). Add to it: is the screenshot of the right page and readable, do the download links open, and does any hosted file hold personal data?
+
+## 6. Publish and look
+
+```sh
+git add <name> && git status --short        # only your folder
+git commit -m "Add <name>" && git pull --rebase && git push
+./publish.sh --dry-run <name>                # refuses if the page already exists
+./publish.sh <name>
+node <dataset-page skill>/scripts/look.mjs live commons/<name>
+```
+
+Open every live picture. Later changes need only a push. Then report: the live link, what is hosted and under which licence, what the checker found, and what you did not check. If the entry answers a request in [datasets/commons issues](https://github.com/datasets/commons/issues), say which.

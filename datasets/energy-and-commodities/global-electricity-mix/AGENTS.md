@@ -156,9 +156,9 @@ dh publish . --publication datapressr
 ```
 
 - **Credentials:** `dh login` (a one-off browser sign-in that saves a token locally) is the normal path. `DATAHUB_API_TOKEN` plus `DATAHUB_API_URL=https://datahub.io` is the CI path.
-- **Always pass `--publication` explicitly.** Use `$DATAHUB_PUBLICATION` if set, otherwise `datapressr`. Never publish to `core`, and stop if `$DATAHUB_PUBLICATION` is `core`: `core` datasets (e.g. co2-ppm, oil-prices, airport-codes) git-sync from `github.com/datasets/*`, and the next sync can overwrite a direct upload.
+- **Always pass `--publication` explicitly.** Use `$DATAHUB_PUBLICATION` if set, otherwise `datapressr`. Never upload to `core` (use the `publish-core` skill, which publishes from a GitHub repo), and stop if `$DATAHUB_PUBLICATION` is `core`: `core` datasets (e.g. co2-ppm, oil-prices, airport-codes) git-sync from `github.com/datasets/*`, and the next sync can overwrite a direct upload.
 - **A root `README.md` is required.** Without one the dataset page is a 404.
-- **Publishing is an upsert, not a sync.** Files deleted locally stay on DataHub, and the `title` and `description` of an existing dataset are not updated.
+- **An upload is an upsert, not a sync.** Files deleted locally stay on DataHub, and the `title` and `description` of an existing dataset are not updated.
 
 `dh` is a Go binary from the private repo [datopian/datahub-next](https://github.com/datopian/datahub-next/tree/staging/cli): `gh release download v0.1.0 -R datopian/datahub-next -p 'dh_<os>_<arch>.tar.gz'`, extract it and put `dh` on your `PATH`. Step-by-step install (including headless machines): [docs/install-dh.md](docs/install-dh.md). The `push` skill has the full checklist.
 
@@ -183,10 +183,13 @@ into any agent. `npx skills add datasets/datapressr` to install; see
 | `archive` | Snapshot the raw source into `archive/` with provenance |
 | `structure` | Raw → tidy typed CSV(s) + `datapackage.json` (the core wrangling step) |
 | `enrich` | Structured → enriched: consolidated stats, first `views`, a "What stands out" note |
+| `dataset-page` | What a reader sees: finding, title, description, charts, README; draws the charts as DataHub will |
+| `publish-core` | A source all the way to a live, kept-up-to-date page at datahub.io/core, with the independent check |
+| `commons-entry` | A page at datahub.io/commons for data someone else maintains |
 | `story` | Finished dataset(s) → a short data story: reviewed outline → Plot charts → prose |
 | `init` | Scaffold a new dataset directory |
 | `validate` | Check `datapackage.json` for common issues and CSV values against the declared schema |
-| `push` | Publish the current dataset directory to DataHub (`dh publish`) |
+| `push` | Upload the current dataset directory to a publication other than Core and Commons (`dh publish`) |
 
 In Claude Code each is also a `/<name>` slash command (`.claude/skills/`
 symlinks point back at `skills/`, so there's one copy and no install step when

@@ -28,6 +28,12 @@ export const BUNDLES = {
   "skills/validate/scripts/validate-datapackage.mjs": (root) => readFileSync(join(root, "scripts/validate-datapackage.mjs"), "utf8"),
   "skills/init/references/AGENTS.md": (root) => datasetSection(readFileSync(join(root, "AGENTS.md"), "utf8")),
   "skills/structure/references/wrangling-idioms.mjs": (root) => readFileSync(join(root, "scripts/wrangling-idioms.mjs"), "utf8"),
+  // publish-core's checkers and repo template, so a teammate's copy publishes to Core
+  // without this repo (datapressr-6qq). Workflows sit in a plain folder because
+  // some installers skip dot-directories.
+  ...Object.fromEntries(["dataset-check", "data-health", "data-gate", "validate-datapackage"].map((f) => [`skills/publish-core/scripts/${f}.mjs`, (root) => readFileSync(join(root, `scripts/${f}.mjs`), "utf8")])),
+  ...Object.fromEntries(["dataset-check", "update", "keepalive"].map((f) => [`skills/publish-core/template/workflows/${f}.yml`, (root) => readFileSync(join(root, `templates/commons-dataset/.github/workflows/${f}.yml`), "utf8")])),
+  "skills/publish-core/template/config.json": (root) => readFileSync(join(root, "templates/commons-dataset/config.json"), "utf8"),
   // story-check's helpers, so a copy of the story skill runs its checker (datapressr-7e4).
   "skills/story/scripts/lib/story.mjs": (root) => readFileSync(join(root, "evals/lib/checkers/story.mjs"), "utf8"),
   "skills/story/scripts/lib/offline-preload.mjs": (root) => readFileSync(join(root, "evals/lib/checkers/offline-preload.mjs"), "utf8"),

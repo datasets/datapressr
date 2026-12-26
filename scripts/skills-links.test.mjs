@@ -26,9 +26,9 @@ function markdownFiles(dir) {
 
 // Paths that exist only in this repo. `scripts/validate-datapackage.mjs` is
 // allowed: `init` copies it into every dataset, so it names a dataset-relative
-// path. `site/stories/` and the like are DataPressr's output defaults, not links,
+// path; so are `scripts/build.mjs` and `scripts/facts.mjs`, which a dataset writes itself. `site/stories/` and the like are DataPressr's output defaults, not links,
 // and a bare `../../` is prose about relative links, not one.
-const REPO_PATH = /^(\.\.\/\S*[A-Za-z]|docs\/|site\/docs\/|datasets\/[^/\s]+\/[^/\s]+|scripts\/(?!validate-datapackage\.mjs)\S)/;
+const REPO_PATH = /^(\.\.\/\S*[A-Za-z]|docs\/|site\/docs\/|datasets\/[^/\s]+\/[^/\s]+|scripts\/(?!(?:validate-datapackage|build|facts|motion)\.mjs)\S)/;
 
 /** `../validate/...`: another skill's directory, installed alongside this one. */
 const siblingSkill = (code) => /^\.\.\/[a-z-]+\//.test(code) && existsSync(join(skillsDir, code.split("/")[1], "SKILL.md"));
@@ -38,13 +38,16 @@ export function repoOnlyRefs(file, text) {
   const skillRoot = join(skillsDir, relative(skillsDir, file).split(sep)[0]);
   const found = [];
   text.split("\n").forEach((line, i) => {
-    for (const [, target] of line.matchAll(/\]\(([^)\s]+)\)/g)) {
+    // A link inside backticks is an example to copy, not a link.
+    for (const [, target] of line.replace(/`[^`]*`/g, "").matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^(https?:|mailto:|#)/.test(target) || target.includes("<")) continue;
       const path = resolve(dirname(file), target.split("#")[0]);
       if (!path.startsWith(skillRoot + sep) || !existsSync(path)) found.push(`${i + 1}: ](${target})`);
     }
     // Link text of an absolute link is fine; a `<placeholder>` path is an output template, not a reference.
     for (const [, code] of line.replace(/\[[^\]]*\]\(https?:[^)]+\)/g, "").matchAll(/`([^`\n]+)`/g)) {
+      const own = resolve(dirname(file), code);
+      if (own.startsWith(skillRoot + sep) && existsSync(own)) continue; // a file in this skill
       if (REPO_PATH.test(code) && !code.includes("<") && !siblingSkill(code)) found.push(`${i + 1}: \`${code}\``);
     }
   });

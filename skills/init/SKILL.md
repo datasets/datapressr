@@ -37,4 +37,4 @@ uppercase, slugify it and say what you used.
      (with a typed `schema` per resource) in `datapackage.json` — see `AGENTS.md`
      → "Data conventions" for the bar a dataset needs to clear before
      `status: structured`
-   - To run the `push` skill (`/push`) when ready
+   - Where it goes next: DataHub Core with the `publish-core` skill (it adds the refresh job and the repo's checks), or another publication with `push`

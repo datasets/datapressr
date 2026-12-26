@@ -4,21 +4,24 @@
 # gate (datasets/datapressr scripts/data-gate.mjs) fails the job, so nothing is
 # committed, when the new data is missing, empty, an error page, shrunk below
 # 80% of what is published, or has a different header. On green it commits to
-# main: no review branch and no issue for a person to approve. A frozen dataset
-# deletes this file.
+# main: no review branch and no approval. When the data changed it also opens
+# one issue, so the numbers quoted on the page get brought up to date. A frozen
+# dataset deletes this file.
 name: update
 on:
   schedule:
-    - cron: "23 6 * * 1"   # weekly, Monday 06:23 UTC; set to the dataset's cadence
+    - cron: "23 6 * * 1"   # weekly, Monday 06:23 UTC; set to a day or two after the source publishes
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: update
   cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,12 +30,20 @@ jobs:
       - name: Fetch and build
         run: node scripts/build.mjs
       - uses: datasets/datapressr/.github/actions/data-gate@main
-      - name: Commit and push
+      - name: Commit and push, and flag the quoted numbers
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- data/ datapackage.json; then echo "Data unchanged"; exit 0; fi
+          if git diff --quiet -- data/; then echo "Data unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ datapackage.json
+          if [ -d archive ]; then git add archive/; fi
           git commit -m "Update data"
+          git pull --rebase --quiet
           git push
+          title="Data refreshed: check the numbers quoted on the page"
+          if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[].number')" ]; then
+            gh issue create --title "$title" --body "New data passed the data gate and is on main. Bring the description and chart text in datapackage.json and the opening and What stands out in README.md up to date (the dataset-page skill says how), have the changed numbers checked, then close this issue."
+          fi

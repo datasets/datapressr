@@ -1,6 +1,6 @@
 ---
 name: push
-description: "Use this skill to publish the current dataset directory to DataHub with the `dh publish` CLI command, or (story mode, inside the DataPressr repo) to publish an approved data story as its own DataHub page, or (blog mode) a finished story package to the DataHub blog with `dh publish -p blog`. Checks datapackage.json, the root README.md, views and credentials (from `dh login` or DATAHUB_API_TOKEN) first, always passes an explicit --publication, and skips cleanly if `dh` or credentials aren't set up (committing to git is enough on its own). Invoked as `/push` in Claude Code, or by name; operates on the dataset in the current directory, or on the story named as the argument."
+description: "Use this skill to upload the current dataset directory to a DataHub publication other than Core and Commons (for those, publish-core and commons-entry) with the `dh publish` CLI command, or (story mode, inside the DataPressr repo) to publish an approved data story as its own DataHub page, or (blog mode) a finished story package to the DataHub blog with `dh publish -p blog`. Checks datapackage.json, the root README.md, views and credentials (from `dh login` or DATAHUB_API_TOKEN) first, always passes an explicit --publication, and skips cleanly if `dh` or credentials aren't set up (committing to git is enough on its own). Invoked as `/push` in Claude Code, or by name; operates on the dataset in the current directory, or on the story named as the argument."
 ---
 
 # Push: publish the current dataset to DataHub
@@ -38,13 +38,13 @@ Never run `dh login` yourself: it opens a browser and needs the person to sign i
 Always pass `--publication` explicitly. Never rely on a default saved by `dh login`.
 
 - Use `$DATAHUB_PUBLICATION` if it is set, otherwise `datapressr`.
-- **Never publish to `core`.** `core` datasets (e.g. co2-ppm, oil-prices, airport-codes) git-sync from `github.com/datasets/*`, and the next sync can overwrite a direct upload. Improvements to a core dataset go upstream as a pull request to its GitHub repo.
+- **Never upload to `core` or `commons` with this skill.** Their pages are made from GitHub repos, and the next sync would overwrite an upload. A new Core dataset, or a change to one, goes through the `publish-core` skill; a Commons entry through the `commons-entry` skill.
 
 ## 3. Publish
 
 ```sh
 pub="${DATAHUB_PUBLICATION:-datapressr}"
-case "$(printf %s "$pub" | tr A-Z a-z)" in core) echo "Refusing to publish to core; use datapressr" >&2; exit 1;; esac
+case "$(printf %s "$pub" | tr A-Z a-z)" in core) echo "Core is published from GitHub: use the publish-core skill" >&2; exit 1;; esac
 dh publish . --publication "$pub"
 ```
 
@@ -54,10 +54,10 @@ If `$DATAHUB_PUBLICATION` is `core`, stop and tell the user; do not fall back to
 
 ## 4. Report, with the caveats
 
-Report the URL, then tell the user:
+Get the page itself right first with the `dataset-page` skill: what the title, description, charts and README say, and its two scripts, one of which takes pictures of the live page. Then report the URL and tell the user:
 
 - **Check the page in a browser.** "N file(s) published" only means the uploads finished; the page is processed in the background. Look at the README, the views, the resource previews and the licence.
-- **Publishing is an upsert, not a sync.** Files are added or overwritten, but a file deleted or renamed locally stays on DataHub. On a dataset that already exists, the `title` and `description` are not updated either: change them in the DataHub dashboard. `dh delete <name> -p <pub>` removes the whole dataset, losing its identity and dates, so prefer not to.
+- **An upload is an upsert, not a sync.** (A dataset linked to GitHub is different: every push updates files, title and description, and removes deleted files.) Files are added or overwritten, but a file deleted or renamed locally stays on DataHub. On a dataset that already exists, the `title` and `description` are not updated either: change them in the DataHub dashboard. `dh delete <name> -p <pub>` removes the whole dataset, losing its identity and dates, so prefer not to.
 
 ## Story mode: publish a data story
 

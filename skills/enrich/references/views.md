@@ -22,6 +22,8 @@ Add a `views` array to `datapackage.json` to render charts on the dataset page (
 }
 ```
 
+That is the quickest chart, fine for a first look: it shows raw field names and carries no labels. For a public page use `"specType": "plot"` with a title that states the finding; the `dataset-page` skill has specs to adapt and a script that draws them as DataHub will.
+
 - Supported chart types: `line`, `bar`, `lines-and-points`.
 - Only CSV and GeoJSON resources can be visualised.
 - `group` is the x-axis field; `series` is the list of y-axis fields, all from the resource(s) named in `resources`.

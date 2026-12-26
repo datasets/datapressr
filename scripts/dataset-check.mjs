@@ -24,7 +24,7 @@ import { validateDatapackage, readmeMdxError } from "./validate-datapackage.mjs"
 const dataHealth = await import("./data-health.mjs").catch(() => null);
 
 export const OPEN_LICENSES = new Set([
-  "CC0-1.0", "PDDL-1.0", "CC-BY-4.0", "CC-BY-3.0", "ODC-BY-1.0", "ODbL-1.0",
+  "CC0-1.0", "PDDL-1.0", "CC-BY-4.0", "CC-BY-3.0", "CC-BY-3.0-IGO", "ODC-BY-1.0", "ODbL-1.0",
   "CC-BY-SA-4.0", "OGL-UK-3.0", "Unicode-3.0", "US-PD", "other-pd",
 ]);
 // Lenient matching for the stock, whose licences predate the allowlist spelling.
@@ -171,14 +171,22 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
   }
 
   // Rule 2: name matches the repo; title and description.
-  if (pkg.name && pkg.name !== name) rule(isNew, `\`name\` "${pkg.name}" differs from the repo name "${name}"`);
+  if (pkg.name && pkg.name !== name) rule(isNew, `\`name\` "${pkg.name}" differs from the repo name "${name}": the page is made from the repo, so they must match`);
   for (const f of ["title", "description"]) if (!pkg[f]) rule(isNew, `\`${f}\` is missing`);
 
   // Rule 3: open licence.
   const licenses = Array.isArray(pkg.licenses) ? pkg.licenses : [];
-  if (licenses.length === 0) rule(isNew, "no `licenses`: an open licence is required (standard rule 3)");
+  if (licenses.length === 0) rule(isNew, "no `licenses`: record the licence or terms the source states (standard rule 3)");
   else if (!licenses.some((l) => (isNew ? OPEN_LICENSES.has(l.name) : normaliseLicense(l)))) {
-    rule(isNew, `licence ${licenses.map((l) => JSON.stringify(l.name ?? l.id ?? l.type)).join(", ")} is not on the open allowlist (${[...OPEN_LICENSES].join(", ")}); an unclear licence goes to a human`);
+    const named = licenses.map((l) => JSON.stringify(l.name ?? l.id ?? l.type)).join(", ");
+    const known = licenses.map(normaliseLicense).find(Boolean);
+    // The source's own terms, recorded in full, are fine (Rufus, 4 Dec 2026): a short
+    // name, a link to them, and the README's licence section pointing at the same page.
+    const readme = existsSync(join(dir, "README.md")) ? readFileSync(join(dir, "README.md"), "utf8") : "";
+    const recorded = licenses.some((l) => l.name && /^https?:\/\//.test(l.path ?? "") && readme.includes(l.path));
+    if (isNew && known) errors.push(`licence ${named}: write it as "${known}"`);
+    else if (isNew && !recorded) errors.push(`licence ${named} is not on the open list (${[...OPEN_LICENSES].join(", ")}). If these are the source's own terms, give \`path\` a link to them and quote them, with the same link, under "Source and licence" in README.md`);
+    else warnings.push(`licence ${named} is not on the open list: recorded as the source's own terms. Check they allow republishing`);
   }
 
   // Rule 4: clear primary source.

@@ -1,0 +1,88 @@
+# Charts on a dataset page
+
+Charts are the `views` in `datapackage.json`. DataHub draws them; you never commit a picture. Use `"specType": "plot"` (Observable Plot): it is short, it takes the house style, and DataHub can turn the first one into the page's link preview. Use `"vega-lite"` only for something Plot views cannot do (two-line labels, a line that changes style part-way).
+
+## Pick the chart
+
+1. Write the finding as a sentence. The first chart shows that sentence and nothing else.
+2. Choose the form: change over time → line; ranking → horizontal bars, longest first; then and now → bars for now, with a mark at then; two or three things compared → lines, one black, the rest grey.
+3. If the line is flat or its two ends say it all, a ranking or a comparison is usually the better first chart.
+4. The chart covers the period the title talks about. A total is not drawn with its parts.
+5. A second chart earns its place by making a different point. Three is the most.
+
+## A line, ready to adapt
+
+```json
+{
+  "name": "world-total",
+  "title": "The world's nuclear arsenal is down by more than four-fifths since 1986",
+  "description": "Estimated nuclear warheads in the world, including retired ones waiting to be taken apart. The total peaked at about 70,000 in 1986, late in the Cold War, and was about 12,000 in 2026. It rose in 2025 for the first time since the peak.",
+  "resourceName": "world-total",
+  "specType": "plot",
+  "spec": {
+    "height": 400,
+    "x": { "label": null, "tickFormat": "d" },
+    "y": { "label": "Warheads", "tickFormat": ",d", "domain": [0, 78000] },
+    "marks": [
+      { "type": "areaY", "x": "year", "y": "total_inventory", "fill": "#111827", "fillOpacity": 0.06, "tip": false },
+      { "type": "line", "x": "year", "y": "total_inventory", "stroke": "#111827" },
+      { "type": "text", "x": "year", "y": "value", "text": "label", "dy": -12, "staticData": [{ "year": 1986, "value": 70374, "label": "1986 peak: about 70,000" }] },
+      { "type": "text", "x": "year", "y": "value", "text": "label", "dy": -12, "textAnchor": "end", "staticData": [{ "year": 2026, "value": 12187, "label": "2026: 12,000" }] }
+    ]
+  }
+}
+```
+
+## A ranking, ready to adapt
+
+```json
+{
+  "name": "by-country",
+  "title": "Russia and the United States hold more than four in five of the warheads kept for use",
+  "description": "Nuclear warheads in military stockpiles in 2026, by country. Russia has about 4,400 and the United States 3,700; China, third, has 620, up from 260 ten years earlier.",
+  "resourceName": "forces-latest",
+  "specType": "plot",
+  "spec": {
+    "height": 340,
+    "marginLeft": 130,
+    "x": { "label": "Warheads", "tickFormat": ",d", "domain": [0, 5000] },
+    "y": { "label": null, "grid": false },
+    "marks": [
+      { "type": "barX", "x": "military_stockpile", "y": "country", "fill": "#111827", "sort": "military_stockpile" },
+      { "type": "text", "x": "military_stockpile", "y": "country", "text": "military_stockpile", "dx": 6, "textAnchor": "start" }
+    ]
+  }
+}
+```
+
+More than about 15 bars: publish a small CSV of the ones worth showing (the top ten, the ones readers know, the average) and draw that. Say in the description which ones are shown.
+
+## Settings that work
+
+| Where | Settings |
+|---|---|
+| `spec` | `height` (380 to 420 for a line; about 24 per bar plus 60), `marginLeft` (room for long names: about 7 per letter), `filter`, `dateFields`, `computed` |
+| `x`, `y` | `label`, `tickFormat`, `type` (`"log"`), `domain`; `y.grid: false` for horizontal bars |
+| marks | `line` `areaY` `barX` `barY` `dot` `ruleX` `ruleY` `rectY` `band` `text`, with `x` `y` `stroke` `fill` `fillOpacity` `strokeDasharray` `sort` `filter` `tip` `staticData` |
+| `text` marks | `x` `y` `text` `fontSize` `textAnchor` `dx` `dy` `stroke` (the label's colour) |
+
+- **Dates** (`YYYY-MM-DD`): list the column in `dateFields`, or the axis treats each date as a word. In `staticData` such dates are read as dates already.
+- **Years** as numbers need `"tickFormat": "d"`, or 1980 reads 1,980.
+- **Big numbers:** `"~s"` gives 5M and 10k. For billions of dollars, add a column in the unit you want to show and say so in the label.
+- **`sort` on bars:** `"sort": "field"` puts the largest first. With no `sort`, names come out in alphabetical order. For ordered categories (age groups) give `domain` instead.
+- **Two lines:** the subject in `#111827`, the other in `#8b929d`, each with a `text` label at its end. **More than five lines:** draw all in `#b6bcc6` with `filter`, then the one or two that matter on top in black with their names. Long data: `"stroke": "country"` splits the lines and gives a coloured legend; for black and grey use one `line` mark per country with a `filter`.
+- **Annotations:** a dashed grey `ruleX` or `ruleY` (`"stroke": "#8b929d", "strokeDasharray": "4,4", "tip": false`) and a `text` label. Three at most.
+
+## What goes wrong on DataHub
+
+| You see | Cause | Do this |
+|---|---|---|
+| Nothing drawn, or two charts and one is blank | a spec that works in newer libraries | simplify until `look.mjs preview` draws it; look at every chart, not only the first |
+| Side-by-side bars come out stacked, with wrong lengths | Vega-Lite 5.1 has no `xOffset` or `yOffset` | one bar for now and a mark for then, or two charts |
+| A label is cut off at the right edge | there is no right margin setting | `"textAnchor": "end"` with `dy` to lift it above or below the line; for bars, widen `domain` by a fifth |
+| A label sits on the line or on another label | placed by eye | move it with `dx` and `dy`; check the phone picture too |
+| Every row gets a label | `filter` does nothing on `text` marks | put the few labels in `staticData` |
+| Thicker lines, bold or rotated text do not appear | DataHub drops `strokeWidth`, `fontWeight`, `rotate`, `marginRight` and `fill` on text | leave them out |
+| A small fall looks like a collapse | the axis of a count does not start at 0 | `domain` from 0; when a line of rates needs a cut axis, say so in the axis label |
+| A 98% fall looks the same as a 99% fall | rises and falls drawn as percent change | plot the ratio with `"type": "log"` and label in multiples ("a fiftieth", "4 times") |
+| New years are missing after a refresh | `x.domain` has a fixed end | leave `x.domain` out of a dataset that keeps updating |

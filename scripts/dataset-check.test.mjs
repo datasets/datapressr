@@ -62,12 +62,22 @@ test("a dataset built to the standard passes --new", () => {
   assert.equal(r.upkeep, "frozen");
 });
 
+test("--new: the source's own terms pass with a warning when linked in both datapackage.json and the README", () => {
+  const terms = { name: "Statistics Canada Open Licence", path: "https://www.statcan.gc.ca/en/terms-conditions/open-licence" };
+  const silent = fixture((f) => { f["datapackage.json"].licenses = [terms]; });
+  assert.match(checkDataset(silent, { level: "new" }).errors.join("\n"), /not on the open list/);
+  const quoted = fixture((f) => { f["datapackage.json"].licenses = [terms]; f["README.md"] += `\nTerms: [licence](${terms.path}).\n`; });
+  const r = checkDataset(quoted, { level: "new" });
+  assert.ok(!r.errors.some((e) => /licence/.test(e)), r.errors.join("\n"));
+  assert.match(r.warnings.join("\n"), /source's own terms/);
+});
+
 test("--new: a licence off the allowlist is an error; stock accepts a lenient spelling", () => {
   const dir = fixture((f) => { f["datapackage.json"].licenses = [{ name: "odc-pddl" }]; });
-  assert.match(checkDataset(dir, { level: "new" }).errors.join("\n"), /not on the open allowlist/);
+  assert.match(checkDataset(dir, { level: "new" }).errors.join("\n"), /write it as "PDDL-1.0"|not on the open list/);
   assert.doesNotMatch(checkDataset(dir).warnings.join("\n"), /allowlist/);
   const nc = fixture((f) => { f["datapackage.json"].licenses = [{ name: "CC-BY-NC-4.0" }]; });
-  assert.match(checkDataset(nc).warnings.join("\n"), /not on the open allowlist/);
+  assert.match(checkDataset(nc).warnings.join("\n"), /write it as "PDDL-1.0"|not on the open list/);
   const uni = fixture((f) => { f["datapackage.json"].licenses = [{ name: "Unicode-3.0" }]; });
   assert.doesNotMatch(checkDataset(uni, { level: "new" }).errors.join("\n"), /allowlist/);
 });

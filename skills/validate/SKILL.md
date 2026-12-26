@@ -56,6 +56,6 @@ Validate the dataset in the current directory.
 
    Print a clear summary with ✓ for passing checks, ✗ for errors, ⚠ for warnings and · for notes.
 
-## Commons datasets: the dataset standard
+## Core datasets: the dataset standard
 
-A dataset going into the Commons (`github.com/datasets/<name>`, shown at `datahub.io/core/<name>`) must also pass the Commons dataset standard ([docs/dataset-standard.md](https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md)): open licence, clear source, upkeep declared, a "What stands out" README section, git-sync exclusions and a check-on-push workflow. From a DataPressr checkout: `node scripts/dataset-check.mjs <dir> --new --prepublish` before the first publish, and `--live` after. It builds on this validator, so a pass there includes everything above.
+A dataset going into DataHub Core (`github.com/datasets/<name>`, shown at `datahub.io/core/<name>`) must also pass the dataset standard ([docs/dataset-standard.md](https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md)): licence and source recorded, upkeep declared, README sections, git-sync exclusions and a check-on-push workflow. The checker ships with the `publish-core` skill: `node <publish-core skill>/scripts/dataset-check.mjs <dir> --new --prepublish` before the first publish, and `--live` after. It builds on this validator, so a pass there includes everything above. What the page says and shows has its own checker, in the `dataset-page` skill.

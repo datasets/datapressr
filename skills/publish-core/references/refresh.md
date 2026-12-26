@@ -1,0 +1,54 @@
+# Keeping a Core dataset up to date
+
+**Living** means a GitHub Actions job fetches, rebuilds and commits when the source changes. **Frozen** means a dated copy. Choose living when the source will publish again and GitHub's machines can fetch it. Choose frozen when the series has ended, or the source refuses GitHub, and give the reason in the README.
+
+## Set it up
+
+1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. It uses Node's own features only, or the workflow must install what it needs.
+2. **Copy in** `update.yml` and `keepalive.yml` from this skill's `template/workflows/` to `.github/workflows/`. (GitHub turns scheduled jobs off after 60 quiet days; the keepalive prevents that.)
+3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run monthly around the release.
+4. **Declare it** in `datapackage.json`:
+
+   ```json
+   "status": "monitored",
+   "upkeep": {
+     "mode": "living", "refresh": "monthly", "workflow": ".github/workflows/update.yml", "maxLagDays": 400,
+     "gate": { "minRows": 150, "key": ["year", "state"], "dateField": "year", "maxKeyLoss": 0 }
+   }
+   ```
+
+   `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file under `gate.resources["data/x.csv"]`.
+5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence.
+6. **Charts:** no fixed end on the time axis, and build the label for the latest value into the data or expect to edit it.
+
+A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`, says "frozen snapshot" and why under Upkeep, and has neither workflow.
+
+## Make the build refuse bad data
+
+- Pick columns by name or by the source's code, never by position.
+- Stop with an error when an expected column, country or unit is missing, or a code you don't know appears.
+- Same input, same output: sort the rows, write no run dates into `data/`.
+- Require only the data file. If a licence or notes page can't be fetched, keep the archived copy.
+
+## Run it once on GitHub
+
+Not done until this has passed after the first push:
+
+```sh
+gh workflow run update.yml -R datasets/<name> && sleep 10
+gh run watch -R datasets/<name> --exit-status "$(gh run list -R datasets/<name> -w update.yml -L 1 --json databaseId -q '.[0].databaseId')"
+```
+
+Open the log: the data gate ran and passed, and either "Data unchanged" or a commit you expected. If GitHub is refused and your own machine is not, try `curl` in place of `fetch`, 15 seconds between requests, and retries with growing waits. Only then freeze it.
+
+When the job commits new data it opens one issue: the numbers quoted on the page need bringing up to date. Do that with the `dataset-page` skill.
+
+## Sources we know
+
+| Source | What works |
+|---|---|
+| OECD (sdmx.oecd.org) | `curl`, not `fetch`; wait 15 s between requests; retry 429 and 500 up to 8 times |
+| Eurostat, World Bank, ABS, data.gov.sg, IMF APIs | plain requests |
+| BLS | `api.bls.gov` only (small daily limit); www.bls.gov and download.bls.gov refuse scripts |
+| FRED, ECB, Ember's web pages, US Fish and Wildlife | often refuse GitHub's machines; test before declaring living |
+| SEC EDGAR | wants a company name and an email in the User-Agent: use the team's shared address, never a person's |

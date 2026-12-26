@@ -62,7 +62,7 @@ Keep explanations out of this section unless you attribute them: "EIA attributes
 
 ### 3. First charts — `views`
 
-One to three `views` (see `references/views.md`): the headline series, plus whatever the stats flagged. Check each view's title against its `resources` and `series` — oil-prices had a "Brent vs WTI" view that plotted only Brent.
+One to three `views`. If the dataset is going to a public page, make them with the `dataset-page` skill (a title that states the finding, specs to adapt, a script that draws them as DataHub will); `references/views.md` covers the simplest kind. Which ones: the headline series, plus whatever the stats flagged. Check each view's title against its `resources` and `series` — oil-prices had a "Brent vs WTI" view that plotted only Brent.
 
 Annotated, direct-labelled charts are a story's job (Observable Plot SVGs via the `story` skill), not enrich's. If a question needs a chart that `views` can't express, write the question in "What stands out" and leave the chart for a story.
 
