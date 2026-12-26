@@ -152,8 +152,8 @@ Fix every error. Fix warnings unless there's a specific reason not to (e.g. genu
 Re-run the build script a second time and confirm the output doesn't change:
 
 ```sh
-node build.ts && cp data/*.csv /tmp/run1/
-node build.ts && diff -r data/ /tmp/run1/  # should be empty
+RUN1=$(mktemp -d); node build.ts && cp data/*.csv "$RUN1"/
+node build.ts && diff -r data/ "$RUN1"/  # should be empty
 ```
 
 If it isn't empty, something in the script is non-deterministic (unsorted rows, a `Date.now()` timestamp, iteration order over an object) — fix that before calling the dataset structured. This is the closest thing a wrangling step gets to a test, per the "What's actually tested" note in [`docs/plans/skills-vision.md`](https://github.com/datasets/datapressr/blob/main/docs/plans/skills-vision.md).

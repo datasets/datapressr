@@ -70,7 +70,7 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 - **Years** as numbers need `"tickFormat": "d"`, or 1980 reads 1,980.
 - **Big numbers:** `"~s"` gives 5M and 10k. For billions of dollars, add a column in the unit you want to show and say so in the label.
 - **`sort` on bars:** `"sort": "field"` puts the largest first. With no `sort`, names come out in alphabetical order. For ordered categories (age groups) give `domain` instead.
-- **Two lines:** the subject in `#111827`, the other in `#8b929d`, each with a `text` label at its end. **More than five lines:** draw all in `#b6bcc6` with `filter`, then the one or two that matter on top in black with their names. Long data: `"stroke": "country"` splits the lines and gives a coloured legend; for black and grey use one `line` mark per country with a `filter`.
+- **Two lines:** the subject in `#111827`, the other in `#8b929d`, each with a `text` label at its end, set where nothing crosses it (usually above the top line and below the bottom one; the phone picture shows whether it works). A total or average among ranked bars (EU, world) goes in grey, with a `filter` on two bar marks. **More than five lines:** draw all in `#b6bcc6` with `filter`, then the one or two that matter on top in black with their names. Long data: `"stroke": "country"` splits the lines and gives a coloured legend; for black and grey use one `line` mark per country with a `filter`.
 - **Annotations:** a dashed grey `ruleX` or `ruleY` (`"stroke": "#8b929d", "strokeDasharray": "4,4", "tip": false`) and a `text` label. Three at most.
 
 ## What goes wrong on DataHub

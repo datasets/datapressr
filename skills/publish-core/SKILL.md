@@ -12,7 +12,7 @@ gh api user/memberships/orgs/datasets -q .state     # active
 command -v dh && ls ~/.config/datahub/credentials "$HOME/Library/Application Support/datahub/credentials" 2>/dev/null
 ```
 
-If one is missing, build everything up to step 6, then tell the person what is missing. (The `push` skill says how to install `dh`; a person has to run `dh login`.) In the commands below, `$S` is the folder that holds this skill.
+If one is missing, build everything up to step 6, then tell the person what is missing. (The `push` skill says how to install `dh`; a person has to run `dh login`.) In the commands below, `$S` is the folder that holds this skill. Keep scratch files in a folder of your own, not in a shared temporary folder: another agent may use the same file names.
 
 ## Core or Commons?
 
@@ -26,15 +26,15 @@ Do them in order. Each has a check that must pass before the next.
 
 2. **Terms, then the raw file:** the `archive` skill. Its first step decides whether you may go on.
 
-3. **Build:** the `structure` skill. Put the build in `scripts/build.mjs`, which takes the archived file to `data/*.csv`. Keep each file under about 10 MB; split or summarise a bigger one. Leave out columns no reader would want.
+3. **Build:** the `structure` skill. Put the build in `scripts/build.mjs` (where that skill says `build.ts`; the refresh job runs this name), which takes the archived file to `data/*.csv`. Keep each file under about 10 MB; split or summarise a bigger one. Leave out columns no reader would want.
 
-4. **Upkeep:** living or frozen, and the refresh job: [references/refresh.md](references/refresh.md). Then copy in what every Core repo carries:
+4. **Upkeep:** living (`status: "monitored"`) or frozen (`"structured"` or `"enriched"`), and the refresh job: [references/refresh.md](references/refresh.md). Then copy in what every Core repo carries:
 
    ```sh
    mkdir -p .github/workflows && cp "$S"/template/config.json . && cp "$S"/template/workflows/*.yml .github/workflows/
    ```
 
-   For a frozen dataset delete `update.yml` and `keepalive.yml`. DataHub publishes every file in the repo except those listed in `config.json` under `contentExclude`; add any other working file you have. (`.datahubignore` does nothing here.)
+   For a frozen dataset delete `update.yml` and `keepalive.yml`. DataHub publishes every file in the repo except those listed in `config.json` under `contentExclude`; add any other working file you have. (`.datahubignore` does nothing here; delete it.)
 
 5. **The page:** the `dataset-page` skill, all of it: finding, words, charts, both of its scripts, and looking at the pictures.
 

@@ -171,12 +171,16 @@ async function main() {
     if (res.status !== 200) { console.error(`${url} returns HTTP ${res.status}`); process.exit(1); }
     const pkg = await get(`${url}/_r/-/datapackage.json`).then((r) => (r.ok ? r.json() : {}));
     jobs.push([url, join(out, "live-page.png"), { width: 1280, height: 1500, wait: 7000 }]);
-    jobs.push([url, join(out, "live-phone.png"), { width: 390, height: 1500, wait: 7000 }]);
-    (pkg.views ?? []).forEach((_, i) => jobs.push([`${url}/v/${i}`, join(out, `live-chart-${i + 1}.png`), { width: 1000, height: 800, wait: 7000 }]));
+    (pkg.views ?? []).forEach((_, i) => {
+      jobs.push([`${url}/v/${i}`, join(out, `live-chart-${i + 1}.png`), { width: 1000, height: 800, wait: 7000 }]);
+      jobs.push([`${url}/v/${i}`, join(out, `live-chart-${i + 1}-phone.png`), { width: 390, height: 900, wait: 7000 }]);
+    });
+    jobs.push([url, join(out, "live-whole-page.png"), { width: 1000, height: 1500, wait: 7000, full: true }]);
     if (!pkg.views?.length) console.log("⚠ the live datapackage.json has no views: the page has no chart");
   }
   const shots = await shootAll(jobs);
   console.log(`Open each of these and look at it:\n${shots.join("\n")}`);
+  if (mode === "live") console.log(`Then read the README on the page to the end (live-whole-page.png, or https://datahub.io/${slug}).`);
 }
 
 const isEntryPoint = (() => { try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; } })();

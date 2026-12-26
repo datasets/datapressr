@@ -17,8 +17,8 @@
    }
    ```
 
-   `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file under `gate.resources["data/x.csv"]`.
-5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence.
+   `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file under `gate.resources["data/x.csv"]`. Leave `maxKeyLoss` out for a file whose members change (a top five, a latest-year ranking).
+5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
 6. **Charts:** no fixed end on the time axis, and build the label for the latest value into the data or expect to edit it.
 
 A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`, says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look.
@@ -48,7 +48,8 @@ When the job commits new data it opens one issue: the numbers quoted on the page
 | Source | What works |
 |---|---|
 | OECD (sdmx.oecd.org) | `curl`, not `fetch`; wait 15 s between requests; retry 429 and 500 up to 8 times |
-| Eurostat, World Bank, ABS, data.gov.sg, IMF APIs | plain requests |
+| Eurostat | plain requests to its API. Terms: free reuse with credit under its own copyright notice, with exceptions for some non-EU countries: read them |
+| World Bank, ABS, data.gov.sg, IMF APIs | plain requests |
 | BLS | `api.bls.gov` only (small daily limit); www.bls.gov and download.bls.gov refuse scripts |
 | FRED, ECB, Ember's web pages, US Fish and Wildlife | often refuse GitHub's machines; test before declaring living |
 | SEC EDGAR | wants a company name and an email in the User-Agent: use the team's shared address, never a person's |

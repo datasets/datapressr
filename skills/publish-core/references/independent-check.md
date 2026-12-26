@@ -18,5 +18,5 @@ If you can't start a subagent, open a new session in the folder and paste the br
 
 ## Afterwards
 
-- Fix every must-fix, and look at each could-improve. If a must-fix changed a number, a chart or the build, have the changed parts checked again.
-- Write the result in `FACTS.md` in the dataset folder (it is not published): date, who checked, how many values and numbers, what they found, what you changed.
+- Fix every must-fix, and look at each could-improve. If a must-fix changed a number, a chart or the build, have the changed parts checked again. The same goes for any sentence you reword after a PASS that states a number or a claim. Pure wording needs no recheck.
+- Write the result in `FACTS.md` in the dataset folder (in the public repo, but not on the page; no private notes): date, who checked, how many values and numbers, what they found, what you changed.

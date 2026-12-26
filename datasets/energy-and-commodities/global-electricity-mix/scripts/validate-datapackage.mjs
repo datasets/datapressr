@@ -149,7 +149,8 @@ export function validateDatapackage(dir, { data = true, stats } = {}) {
   }
 
   if (!pkg.status) {
-    warnings.push("`status` is missing");
+    // A Commons entry states its own in `commons.status`.
+    if (!pkg.commons) warnings.push("`status` is missing");
   } else if (!STAGES.includes(pkg.status)) {
     warnings.push(`\`status\` "${pkg.status}" is not a lifecycle stage (${STAGES.join(", ")})`);
   }

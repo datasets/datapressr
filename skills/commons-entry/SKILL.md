@@ -12,8 +12,11 @@ An entry needs data that is free to get and has substance. No sales pages; write
 Entries live as folders in one repo, and `./publish.sh` links a folder to its page. You need write access to `github.com/datasets`, and `gh` and `dh` signed in.
 
 ```sh
-gh repo clone datasets/commons-datasets -- --depth 1 && cd commons-datasets && mkdir <name>
+git clone --depth 1 --filter=blob:none --sparse https://github.com/datasets/commons-datasets && cd commons-datasets
+git sparse-checkout add openngc <name> && mkdir <name>      # openngc is the model to follow
 ```
+
+(The repo is large; this fetches only what you need.)
 
 `<name>` is the dataset's own name (`openngc`, `palmer-penguins`). Stop if the folder or `https://datahub.io/commons/<name>` exists: improve that entry instead.
 
@@ -27,9 +30,9 @@ Follow step 1 of the `archive` skill. Then:
 | Open licence, larger | a useful extract or headline table under 5 MB, with links to the full files |
 | Not open, or none stated | nothing: screenshot and links only, `licenses` says what you found ("No licence stated" with the page), and no chart |
 
-**People in the data?** Names, phone numbers, messages, addresses, health or credit records: host counts or summaries, not the raw rows, even under an open licence. Offensive text likewise.
+**People in the data?** Names, phone numbers, messages, addresses, health or credit records: host counts or summaries, not the raw rows, even under an open licence. Offensive text likewise. The repo is public, so keep the raw file out of `archive/` too: the build fetches it from the source, and the checker gets the link.
 
-Hosted files follow the `structure` skill: tidy CSV, typed schema, `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file.
+Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build script at `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file.
 
 ## 2. Take the screenshot
 
@@ -39,16 +42,16 @@ Our own picture of the page where the data lives (the download or data page, not
 npx -y playwright@1 screenshot --channel=chrome --viewport-size=1280,800 --wait-for-timeout=4000 "<page URL>" <name>/screenshot.png
 ```
 
-Open it and look. A cookie banner over it: use a page without one, or close it by hand in a browser and capture again. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
+Open it and look. A cookie banner over it: don't click Accept. Use a page without one, or crop the banner off: take the picture taller (`--viewport-size=1280,1100`), then keep the top 800 pixels with `sips -c 800 1280 --cropOffset 1 1 <name>/screenshot.png` (Mac) or `convert <name>/screenshot.png -crop 1280x800+0+0 <name>/screenshot.png`. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
 
 ## 3. Write `datapackage.json`
 
 Look at `openngc/datapackage.json` in the repo and follow its shape:
 
 - `title`: the dataset's own name, then what it is. "OpenNGC: 13,400 objects in the night sky, most of them galaxies". Under 90 characters.
-- `description`: two sentences, up to 300 characters: what makes it interesting, with a number, and what it is.
+- `description`: two or three sentences, up to 300 characters: what makes it interesting, with a number, then what it is.
 - `homepage`, `image` (`"screenshot.png"`), `licenses`, `sources` (who makes it, linked), `keywords` (five or more, ending with "commons").
-- `commons`: `type` (`dataset` or `catalogue`), `access` (`["download"]`, `"api"`, `"web"`), `status` (`"curated"`), `core` (`null`, or our Core dataset on the same thing), `checked` (today), `screenshot`, and for hosted data `cached: { "date", "source", "path" }`.
+- `commons`: `type` (`dataset` or `catalogue`), `access` (`["download"]`, `"api"`, `"web"`), `status` (`"curated"`), `core` (`null`, or our Core dataset on the same thing), `checked` (today), `screenshot`, and for hosted data `cached: { "date", "source", "path" }` (with several files, `path` is the one the chart draws).
 - `resources`: the hosted files first. With nothing hosted, the source's real files; one labelled access page only when there is no single file.
 - `views`: one chart for hosted data.
 
@@ -72,7 +75,7 @@ node <validate skill>/scripts/validate-datapackage.mjs <name>
 
 ## 5. The independent check
 
-Someone who did not make the entry checks it before it goes public, with the brief in the `publish-core` skill (`../publish-core/references/independent-check.md` from this folder). Add to it: is the screenshot of the right page and readable, do the download links open, and does any hosted file hold personal data?
+Someone who did not make the entry checks it before it goes public, with the brief in the `publish-core` skill (`../publish-core/references/independent-check.md` from this folder). Add to it: is the screenshot of the right page and readable, do the download links open, and does any hosted file hold personal data? The repo is public, so don't add a `FACTS.md`: put the result (who checked, what they found, what you changed) in the commit message.
 
 ## 6. Publish and look
 
