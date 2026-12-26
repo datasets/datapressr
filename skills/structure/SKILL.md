@@ -7,6 +7,15 @@ description: "Use this skill when turning a raw or archived data source (a downl
 
 This is the core wrangling step. Everything else in the lifecycle (`enrich`, `story`) assumes the dataset already cleared this bar. Read `AGENTS.md` in the dataset directory first (`init` copies it in; if it's missing, the `init` skill's `references/AGENTS.md` is the same file) — this skill is the *how*, `AGENTS.md` → "Data conventions" is the *contract*.
 
+**Working from `publish-core` or `commons-entry`?** Read sections 0 (terms), 2 (shape), the section 3 idioms your source needs (its format, missing values, dates) and 6 (run it twice), and skip the rest. What differs there:
+
+| This skill says | For Core and Commons |
+|---|---|
+| `build.ts`, `fetch.ts` | one `scripts/build.mjs`, with `--offline` to build from `archive/` |
+| `init` and the dataset's `AGENTS.md` | neither; the conventions are the bullets under "The contract" below |
+| `scripts/validate-datapackage.mjs` in the dataset | `dataset-check.mjs` in `publish-core`, which runs it |
+| step 7, `APPROVED` | the independent check in `publish-core` |
+
 ## The contract
 
 A dataset is done with `structure` when, per `AGENTS.md`:
