@@ -9,7 +9,7 @@ You need write access to [github.com/datasets](https://github.com/datasets), and
 
 ```sh
 gh api user/memberships/orgs/datasets -q .state     # active
-command -v dh && ls ~/.config/datahub/credentials "$HOME/Library/Application Support/datahub/credentials" 2>/dev/null
+command -v dh; ls ~/.config/datahub/credentials "$HOME/Library/Application Support/datahub/credentials" 2>/dev/null   # one of the two is enough
 ```
 
 If one is missing, build everything up to step 6, then tell the person what is missing. (The `push` skill says how to install `dh`; a person has to run `dh login`.) **Where the general skills (`init`, `structure`) and the `AGENTS.md` they copy in say something else, this wins for Core:** the build is `scripts/build.mjs`, not `build.ts`; `config.json` replaces `.datahubignore`; `status` is `monitored` for living data; the check is recorded in `FACTS.md`, not in the README, and it also counts as `structure`'s review.

@@ -6,7 +6,7 @@
 
 1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Give it an `--offline` flag that builds from the file already in `archive/`, so the next refresh can be rehearsed. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`, and add `npm ci` before the build in `update.yml`. For a zip, call `unzip -p`, which GitHub's machines have.
 2. **Copy in** `update.yml` and `keepalive.yml` from this skill's `template/workflows/` to `.github/workflows/`. (GitHub turns scheduled jobs off after 60 quiet days; the keepalive prevents that.)
-3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run every month, so late corrections come through too.
+3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run every month, so late corrections come through too. If old figures shift slightly all the time (counts from a search, a register), run it quarterly: every change opens an issue for a person. Keep to any hours and request limits in the terms, and raise `timeout-minutes` in `update.yml` (20) if the fetch is long.
 4. **Declare it** in `datapackage.json`:
 
    ```json
@@ -31,6 +31,7 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Turn the source's status codes (estimated, suppressed, unreliable) into a column in plain words, and keep a suppressed value empty, never 0.
 - A value that cannot be true (a retirement age of 0): leave it empty, and list it under Caveats. One that is only surprising: keep it, and say so.
 - A sudden jump that looks like a change of method: say where under Caveats, and that the source doesn't explain it, if it doesn't. Don't build a finding on it.
+- Counts from a search (papers, posts, records matching a word): write the exact search in the README, and test that it finds the same share of things in every year. Tags are often added late, so recent years look low; search words change meaning. Don't claim a rise or fall that could be that.
 - If the source's unit is ambiguous (gallons, tons, dollars of which year), find out which, and say on the page how you know.
 - Leave out a year or month that isn't finished, and say so under Caveats. Decide by a rule in the script (every main place has a figure), not by a year typed in.
 - Same input, same output: sort the rows, write no run dates into `data/`.
@@ -45,7 +46,7 @@ gh workflow run update.yml -R datasets/<name> && sleep 10
 gh run watch -R datasets/<name> --exit-status "$(gh run list -R datasets/<name> -w update.yml -L 1 --json databaseId -q '.[0].databaseId')"
 ```
 
-Open the log: the data gate ran and passed, and either "Data unchanged" or a commit you expected. If GitHub is refused and your own machine is not, try `curl` in place of `fetch`, 15 seconds between requests, and retries with growing waits. Only then freeze it.
+Open the log: it really fetched the source (requests or file sizes in the log, a believable running time, no shortcut that reuses saved answers), the data gate ran and passed, and either "Data unchanged" or a commit you expected. If GitHub is refused and your own machine is not, try `curl` in place of `fetch`, 15 seconds between requests, and retries with growing waits. Only then freeze it.
 
 When the job commits new data it opens one issue: the numbers quoted on the page need bringing up to date. Do that with the `dataset-page` skill.
 

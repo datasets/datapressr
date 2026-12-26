@@ -63,7 +63,7 @@ Read [references/charts.md](references/charts.md): two specs to adapt, what Data
 ## 5. Check, then look
 
 ```sh
-node <this skill's directory>/scripts/check-page.mjs <dataset dir> --links
+node <this skill's directory>/scripts/check-page.mjs <dataset dir> --links   # links to the new repo itself fail until it is public
 node <this skill's directory>/scripts/look.mjs preview <dataset dir>
 ```
 

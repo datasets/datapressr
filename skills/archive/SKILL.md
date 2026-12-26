@@ -13,7 +13,7 @@ The step between "worth pursuing" and "worth cleaning." Once this is done, the r
 
    | The source says | Do |
    |---|---|
-   | A standard open licence (CC BY, CC0, OGL, public domain) | Go ahead. Record it under its SPDX name |
+   | A standard open licence (CC BY, CC0, OGL, public domain) | Go ahead. Record it under its SPDX name (public domain has none: `US-PD` for US government work, `other-pd` for the rest) |
    | Its own terms, which allow reuse with credit | Go ahead. Record the terms under their own short name with a link, and the credit line they ask for |
    | Non-commercial, or no licence stated | Go ahead with facts and figures. Record exactly that ("CC-BY-NC-4.0", "No licence stated" with the page where you looked); never upgrade it to an open licence |
    | No redistribution, no derived versions, or no automated download | Don't fetch it and don't host it. Look for another official source; failing that, a Commons entry that only links (the `commons-entry` skill) |
