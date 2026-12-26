@@ -103,6 +103,8 @@ test("readme-row-counts: a count that is close to the file's but not it", () => 
   assert.deepEqual(ids({ rows, readme: README + "\nThe file has 1,611 rows.\n" }), []);
   // A count for a subset, far from any file's, is left alone.
   assert.deepEqual(ids({ rows, readme: README + "\nOf these, 400 rows are towns.\n" }), []);
+  // A count given with its date is true as written.
+  assert.deepEqual(ids({ rows, readme: README + "\nThe first edition had 1,605 rows on 28 November 2026.\n" }), []);
   // A rounded count is not a stale one.
   assert.deepEqual(ids({ rows, readme: README + "\nAbout 1,600 rows.\n" }), []);
 });
