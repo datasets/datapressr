@@ -46,7 +46,7 @@ The numbers are usually right; the words around them are where pages go wrong. F
 | If the text says | Check |
 |---|---|
 | "since 1950", "every year", "every country" | the first year and any gaps, for each place and each column |
-| "first", "highest", "lowest", "never", "record" | every row, not the ones you plotted; then add "in this data" if the data starts late |
+| "first", "highest", "lowest", "never", "record" | every row, not the ones you plotted, and the unfinished year you left out: if it is already higher, it is no record; then add "in this data" if the data starts late |
 | "stayed at", "has risen every year", "steadily" | each step between |
 | "gives it away", "the reason", "always" | what share of cases it holds for; say that instead ("one spam text in seven") |
 | "is", "are", "has" in data that has stopped updating | it may no longer be true: put the date in the claim itself and use the past tense ("In 2014, more than half of the works were by Turner") |

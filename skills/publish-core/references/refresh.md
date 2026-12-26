@@ -33,7 +33,8 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - A sudden jump that looks like a change of method: say where under Caveats, and that the source doesn't explain it, if it doesn't. Don't build a finding on it.
 - Counts from a search (papers, posts, records matching a word): write the exact search in the README, and test that it finds the same share of things in every year. Tags are often added late, so recent years look low; search words change meaning. Don't claim a rise or fall that could be that.
 - If the source's unit is ambiguous (gallons, tons, dollars of which year), find out which, and say on the page how you know.
-- Leave out a year or month that isn't finished, and say so under Caveats. Decide by a rule in the script (every main place has a figure), not by a year typed in.
+- Stop when a sizeable figure becomes 0 or halves from one period to the next, new periods included, unless it has really done so before.
+- Leave out a year or month that isn't finished, and say so under Caveats, with where it stands if it already beats the last full one. Decide by a rule in the script (every main place has a figure), not by a year typed in.
 - Same input, same output: sort the rows, write no run dates into `data/`.
 - Require only the data file. If a licence or notes page can't be fetched, keep the archived copy.
 
