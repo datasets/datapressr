@@ -48,6 +48,7 @@ The numbers are usually right; the words around them are where pages go wrong. F
 | "since 1950", "every year", "every country" | the first year and any gaps, for each place and each column |
 | "first", "highest", "lowest", "never", "record" | every row, not the ones you plotted; then add "in this data" if the data starts late |
 | "stayed at", "has risen every year", "steadily" | each step between |
+| "gives it away", "the reason", "always" | what share of cases it holds for; say that instead ("one spam text in seven") |
 | "all", "most", "the world" | who is missing; territories, partial years, estimates |
 | "fell because" | the source says so, with a link; otherwise say what happened and not why |
 | a number that appears twice | the same number everywhere on the page |

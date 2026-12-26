@@ -27,6 +27,7 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 
 - Pick columns by name or by the source's code, never by position.
 - Stop with an error when an expected column, country or unit is missing, or a code you don't know appears.
+- Stop when the headline number is out of any plausible range (a share outside 0 to 100, a country total ten times last year's). The gate checks shape, not scale: a source that switches from percent to a fraction passes it.
 - Same input, same output: sort the rows, write no run dates into `data/`.
 - Require only the data file. If a licence or notes page can't be fetched, keep the archived copy.
 
