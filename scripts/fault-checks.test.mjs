@@ -116,10 +116,10 @@ test("upkeep-text: the README promises a review the job does not do", () => {
 });
 
 test("links: collected from README and metadata; only a clear 'gone' counts as dead", async () => {
-  const dir = make({ readme: README + "\nSee [the list](https://stats.example.net/list). And https://gone.example.net/x.\n" });
+  const dir = make({ readme: README + "\nSee [the list](https://stats.test/list) and [a file](https://stats.test/files/Table%20(Standard).xlsx). And https://gone.test/x.\nThe build calls `https://api.stats.test/v2/` and https://sdmx.stats.test/public/rest/.\n" });
   try {
     const links = collectLinks(loadDataset(dir));
-    assert.ok(links.includes("https://stats.example.net/list") && links.includes("https://gone.example.net/x"));
+    assert.deepEqual(links.sort(), ["https://gone.test/x", "https://stats.test/files/Table%20(Standard).xlsx", "https://stats.test/list", "https://creativecommons.org/publicdomain/zero/1.0/"].sort());
   } finally { rmSync(dir, { recursive: true, force: true }); }
   const reply = (status) => async () => ({ status, ok: status < 400, body: null });
   assert.equal(await linkStatus("https://a.test", { fetchImpl: reply(200) }), "ok");

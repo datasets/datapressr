@@ -232,15 +232,21 @@ export function upkeepText({ readme, workflows }) {
 
 // ---- links (network) ------------------------------------------------------
 
+/** Links a reader would click: README links outside code, and the source, licence and homepage links. */
 export function collectLinks({ pkg, readme }) {
   const links = new Set();
-  for (const m of readme.matchAll(/https?:\/\/[^\s)<>"'`\]]+/g)) links.add(m[0].replace(/[.,;:*]+$/, ""));
+  // Addresses in code are for scripts (an API root often answers "not found"), so leave them out.
+  const prose = readme.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
+  // [text](url), allowing one pair of brackets inside the address.
+  for (const m of prose.matchAll(/\]\(\s*<?(https?:\/\/(?:[^\s()<>]|\([^\s()]*\))+)>?/g)) links.add(m[1]);
+  for (const m of prose.matchAll(/(?<![(<\w])https?:\/\/[^\s)<>"'\]]+/g)) links.add(m[0].replace(/[.,;:*]+$/, ""));
   const walk = (o) => {
     if (typeof o === "string") { if (/^https?:\/\//.test(o)) links.add(o); }
-    else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) if (k !== "views" && k !== "schema") walk(v);
+    else if (o && typeof o === "object") for (const v of Object.values(o)) walk(v);
   };
   walk({ homepage: pkg?.homepage, sources: pkg?.sources, licenses: pkg?.licenses });
-  return [...links].filter((u) => !/localhost|example\.(org|com)|\{|\$|%7B/.test(u));
+  // An API root or a bare download folder is not a page.
+  return [...links].filter((u) => !/localhost|example\.(org|com|net)|\{|\$|%7B/.test(u) && !/\/(api|rest|v\d+|submissions|sdmx)(\/[^/]*)?\/?$/i.test(u) && !/\/api\/.*\/$/i.test(u) && !/badge(-icon)?\.svg/i.test(u));
 }
 
 /** Open a link once. dead: the site says it is gone. unknown: refused, slow or blocked (not counted). */
