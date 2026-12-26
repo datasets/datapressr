@@ -65,6 +65,8 @@ function checkView(v, i, error, warn, rangeOf) {
     const categorical = marks.find((m) => /^bar[XY]$/.test(m.type));
     const measure = categorical?.type === "barX" ? "x" : "y";
     if (!spec[measure]?.label) error(`${at}: the ${measure} axis has no label with its unit`);
+    const bars = marks.filter((m) => /^bar[XY]$/.test(m.type) && !m.filter && !m.staticData && typeof m[measure] === "string");
+    if (new Set(bars.map((m) => m[measure])).size > 1) error(`${at}: two sets of bars on top of each other read as stacked, so then and now look like a sum; draw bars for now and dots for then`);
     const lead = marks.find((m) => /^(line|dot|bar[XY]|area[XY]?)$/.test(m.type) && typeof m[measure] === "string");
     const dom = spec[measure]?.domain;
     const fixed = Array.isArray(dom) && dom.length === 2 && dom.every((x) => typeof x === "number");

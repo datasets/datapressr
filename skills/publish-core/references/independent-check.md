@@ -12,7 +12,7 @@ If you can't start a subagent, open a new session in the folder and paste the br
 > 2. **Every number in the text.** List each number in `title`, `description`, chart titles, descriptions and labels in `datapackage.json`, and in `README.md`. Recompute each from the CSVs with a script. Give the text, your number, and right or wrong.
 > 3. **Every claim about the whole.** For each "since", "every", "all", "first", "highest", "never", "stayed", "record" and "because", test it against the whole series, place by place. Say what the text leaves out that would change how a reader takes it.
 > 4. **Terms.** Open the terms page. Is the licence recorded what the source says? Is any restriction left out? Is the credit line there? Open every other link in the README.
-> 5. **As a reader.** Look at the pictures of the charts: [paths from `look.mjs`]. For each: is something drawn, does it show what the title says, can every label be read, are the axes in plain words with units? Does the description open with the finding? What would you skip, and what did you not understand?
+> 5. **As a reader.** Look at the pictures of the charts: [paths from `look.mjs`]. For each, before you read its description: write down what you take from it, then check that against the data. Is something drawn, does it show what the title says, can every label be read, are the axes in plain words with units? Does the description open with the finding? What would you skip, and what did you not understand?
 >
 > Finish with a list of must-fix (wrong, misleading, unreadable, terms) and could-improve, then one line: PASS (no must-fix) or FAIL.
 
