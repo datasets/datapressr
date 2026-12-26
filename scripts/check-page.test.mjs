@@ -55,6 +55,7 @@ for (const [name, mutate, level, pattern] of [
   ["the default blue", (p) => { delete p.views[0].spec.marks[0].stroke; }, "warnings", /default blue/],
   ["data that runs off a fixed axis", (p) => { p.views[0].spec.y.domain = [0, 60000]; }, "errors", /cut off/],
   ["then and now drawn as overlaid bars", (p) => { p.views[0].spec = { x: { label: "Days" }, marks: ["now", "then"].map((x) => ({ type: "barX", x, y: "country", fill: "#111827", sort: "now" })) }; }, "errors", /read as stacked/],
+  ["an axis label too long for a phone", (p) => { p.views[0].spec.y.label = "Estimated nuclear warheads held in the world, retired ones included"; }, "warnings", /cut off on a phone/],
   ["whole numbers on a narrow axis", (p) => { p.views[0].spec.y.domain = [0, 3]; }, "warnings", /may repeat/],
   ["bars in alphabetical order", (p) => { p.views[0].spec = { x: { label: "Warheads" }, marks: [{ type: "barX", x: "warheads", y: "country", fill: "#111827" }] }; }, "warnings", /alphabetical/],
   ["side-by-side bars in Vega-Lite", (p) => { p.views[0] = { ...p.views[0], specType: "vega-lite", spec: { mark: "bar", encoding: { yOffset: { field: "year" } } } }; }, "errors", /stacks the bars/],

@@ -75,6 +75,7 @@ function checkView(v, i, error, warn, rangeOf) {
     if (fixed && values && !lead.filter && !spec.filter && values.max > dom[1]) error(`${at}: the ${measure} axis ends at ${dom[1]} but the data reaches ${values.max}, so the top is cut off`);
     if (/^,?d$/.test(spec[measure]?.tickFormat ?? "") && range !== null && range < 5) warn(`${at}: the ${measure} axis covers less than 5 but shows whole numbers, so they may repeat (3, 3, 4, 4); use "tickFormat": ".1f"`);
     for (const k of ["x", "y"]) if (/_/.test(spec[k]?.label ?? "")) error(`${at}: the ${k} axis label is a raw field name`);
+    for (const k of ["x", "y"]) if ((spec[k]?.label ?? "").length > 45) warn(`${at}: the ${k} axis label is ${spec[k].label.length} characters and is cut off on a phone; 45 at most`);
     if (categorical && !categorical.sort && !spec[measure === "x" ? "y" : "x"]?.domain) warn(`${at}: bars have no \`sort\` and no \`domain\`, so categories come out in alphabetical order (fine for years)`);
     for (const m of marks) {
       if (m.type === "text" && m.filter) error(`${at}: DataHub ignores \`filter\` on text, so every row gets a label; use staticData`);
