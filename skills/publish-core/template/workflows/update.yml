@@ -1,4 +1,4 @@
-# Refresh workflow for a living dataset (Commons dataset standard, rules 7 and 15).
+# Refresh workflow for a living dataset (Core dataset standard, rules 7 and 15).
 # Template: https://github.com/datasets/datapressr/blob/main/templates/commons-dataset/.github/workflows/update.yml
 # Fill in the build step; keep the gate between the build and the commit. The
 # gate (datasets/datapressr scripts/data-gate.mjs) fails the job, so nothing is

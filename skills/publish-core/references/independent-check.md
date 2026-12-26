@@ -1,6 +1,6 @@
 # The independent check
 
-Someone who did not build the dataset checks it before it goes public. Use a fresh agent (a subagent, or a new session) or a colleague. They get the folder, the source and the brief below, and nothing about what you concluded. Don't check it yourself: the writer's own review passes the writer's own mistakes.
+Someone who did not build the dataset checks it before it goes public. Use a fresh agent (a subagent, or a new session) or a colleague. They get the folder, the source and the brief below, and nothing about what you concluded. A different model from the writer's is better still. Don't check it yourself: the writer's own review passes the writer's own mistakes.
 
 If you can't start a subagent, open a new session in the folder and paste the brief there.
 

@@ -1,4 +1,4 @@
-# Runs the Commons dataset standard on every push and pull request.
+# Runs the Core dataset standard on every push and pull request.
 # Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md
 name: dataset-check
 on:

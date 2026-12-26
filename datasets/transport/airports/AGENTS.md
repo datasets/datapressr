@@ -113,7 +113,7 @@ Add a `views` array to `datapackage.json` to render charts on the dataset page:
   "views": [
     {
       "name": "gdp-over-time",
-      "title": "GDP Over Time",
+      "title": "<what the chart shows, with a number>",
       "specType": "simple",
       "resources": ["gdp"],
       "spec": {

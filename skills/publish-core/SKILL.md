@@ -36,7 +36,7 @@ Do them in order. Each has a check that must pass before the next.
    mkdir -p .github/workflows && cp "$S"/template/config.json . && cp "$S"/template/workflows/*.yml .github/workflows/
    ```
 
-   For a frozen dataset delete `update.yml` and `keepalive.yml`. DataHub publishes every file in the repo except those listed in `config.json` under `contentExclude`; add any other working file you have. (`.datahubignore` does nothing here; delete it, and any `AGENTS.md` that `init` copied in, whose rules are for other datasets.)
+   For a frozen dataset delete `update.yml` and `keepalive.yml`. DataHub publishes every file in the repo except those listed in `config.json` under `contentExclude`; add any other working file you have. That hides a file from the page, not from GitHub: drafts of posts, private notes and promotion plans never go in the repo. (`.datahubignore` does nothing here; delete it, and any `AGENTS.md` that `init` copied in, whose rules are for other datasets.)
 
 5. **The page:** the `dataset-page` skill, all of it: finding, words, charts, both of its scripts, and looking at the pictures.
 
@@ -70,7 +70,7 @@ Do them in order. Each has a check that must pass before the next.
 
    For a living dataset run the refresh once on GitHub ([refresh.md](references/refresh.md), "Run it once on GitHub"). If the page is still a 404 or old after ten minutes, push an empty commit once (`git commit --allow-empty`); if that doesn't help, report it.
 
-10. **Hand over.** Tell the person: the live link, the finding, the terms and any restriction in them, living or frozen and why, what the checker found, and anything you did not check. If your team keeps a list of what is published, add the row now. If the dataset answers a request in [datasets/commons issues](https://github.com/datasets/commons/issues), say which one.
+10. **Hand over.** Tell the person: the live link, the finding, the terms and any restriction in them, living or frozen and why, what the checker found, and anything you did not check. If your team keeps a list of what is published, add the row now. If the dataset answers a request in [datasets/commons issues](https://github.com/datasets/commons/issues), comment there with the live link and close it, if you may; otherwise say which one.
 
 ## If you are about to skip something
 

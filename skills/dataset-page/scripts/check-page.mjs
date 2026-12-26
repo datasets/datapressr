@@ -17,6 +17,8 @@ import { ignoredSettings } from "./look.mjs";
 
 const NUMBER = /\d|\b(one (in|of every|out of)|two|three|four|five|six|seven|eight|nine|ten|half|halved|third|quarter|twice|double[ds]?|tripled?|most|least|highest|lowest|largest|smallest|none|never)\b/i;
 const HOUSE = new Set(["#111827", "#8b929d", "#6b7280", "#b6bcc6", "#4b5563", "#e5e7eb", "#e5e5e5", "#374151", "#d1d5db", "#ffffff", "#fff", "#555", "#555555"]);
+const SCOPE = /\b(\d+|two|three|four|five|six|seven|eight|nine|ten) (countries|states|provinces|regions|cities|companies|topics|years)\b/gi;   // "held by nine countries" is scope, not a finding
+const NAMED_COLOUR = /^(steelblue|blue|red|green|orange|purple|teal|crimson|tomato|navy|gold|pink|brown|yellow|darkorange|firebrick|royalblue|seagreen)$/i;
 const words = (s) => String(s ?? "").trim().split(/\s+/).filter(Boolean).length;
 
 /** Every object in a nested spec, depth first. */
@@ -61,7 +63,7 @@ function checkView(v, i, error, warn, rangeOf, valuesOf) {
   else if (/^source:/i.test(v.description)) error(`${at}: "Source: ..." is not a description; say what the reader is looking at`);
 
   const hues = new Set();
-  for (const o of objects(spec)) for (const x of Object.values(o)) for (const c of [].concat(x)) if (typeof c === "string" && isHue(c)) hues.add(c.toLowerCase());
+  for (const o of objects(spec)) for (const x of Object.values(o)) for (const c of [].concat(x)) if (typeof c === "string" && (isHue(c) || NAMED_COLOUR.test(c))) hues.add(c.toLowerCase());
 
   if (v.specType === "simple") return warn(`${at}: a "simple" view has raw field names and no labels; use "plot"`);
   if (v.specType === "plot") {
@@ -97,7 +99,7 @@ function checkView(v, i, error, warn, rangeOf, valuesOf) {
       if (/^(line|dot)$/.test(m.type) && !m.stroke && !m.fill) warn(`${at}: a ${m.type} has no colour, so it comes out in DataHub's default blue; use #111827`);
       if (/^(bar|area|rect)/.test(m.type) && !m.fill) warn(`${at}: ${m.type} has no fill, so it comes out in DataHub's default blue; use #111827`);
     }
-    if (hues.size && !marks.some((m) => m.stroke && !String(m.stroke).startsWith("#"))) warn(`${at}: colours outside the black and grey house style: ${[...hues].join(", ")}`);
+    if (hues.size && !marks.some((m) => m.stroke && !String(m.stroke).startsWith("#") && !NAMED_COLOUR.test(m.stroke))) warn(`${at}: colours outside the black and grey house style: ${[...hues].join(", ")}`);
   } else if (v.specType === "vega-lite") {
     for (const o of objects(spec)) {
       if ("xOffset" in o || "yOffset" in o) error(`${at}: DataHub's Vega-Lite (5.1) ignores xOffset/yOffset and stacks the bars instead`);
@@ -106,7 +108,7 @@ function checkView(v, i, error, warn, rangeOf, valuesOf) {
         const title = "title" in e ? e.title : e.axis && "title" in e.axis ? e.axis.title : e.legend && "title" in e.legend ? e.legend.title : e.legend === null || e.axis === null ? null : undefined;
         if ((title === undefined && /_/.test(e.field)) || /_/.test(title ?? "")) warn(`${at}: ${ch} may show the raw field name "${title ?? e.field}"; set its title`);
       }
-      if (o.type === "line" && o.point === true) error(`${at}: a dot on every point of the line`);
+      if (o.type === "line" && o.point) error(`${at}: a dot on every point of the line`);
     }
     if (hues.size > 2) warn(`${at}: ${hues.size} colours outside the black and grey house style`);
   }
@@ -133,7 +135,7 @@ export function checkPage(dir) {
   else {
     if (description.length > 300) error(`description: ${description.length} characters; 300 at most`);
     if (description.length < 80) warn(`description: only ${description.length} characters; two sentences, the finding then what the data holds`);
-    if (!commons && !NUMBER.test(first.replace(/\b(1[5-9]|20)\d\d\b/g, ""))) error(`description: the first sentence has no finding: "${first}"`);
+    if (!commons && !NUMBER.test(first.replace(/\b(1[5-9]|20)\d\d\b/g, "").replace(SCOPE, ""))) error(`description: the first sentence has no finding: "${first}"`);
     if (!commons && /^(the )?(number|share|percentage|percent|rate|every|each|all|annual|monthly|weekly|daily|yearly|how many|data on|estimates?|figures|records?|a list|list) /i.test(first)) warn(`description: opens with what the file covers; put the finding first: "${first}"`);
     const year = pkg.upkeep?.mode === "frozen" && /^\d{4}/.exec(pkg.upkeep.snapshot ?? "")?.[0];
     if (year && !/\b(1[5-9]|20)\d\d\b/.test(first)) warn(`description: the data is a frozen snapshot, but the first sentence has no year, so it reads as true today: "${first}"`);
@@ -144,12 +146,15 @@ export function checkPage(dir) {
 
   // Charts
   const hosted = resources.some((r) => typeof r.path === "string" && !/^https?:/.test(r.path));
-  if (!views.length && (!commons || hosted)) error("views: no chart; a page with data opens with one");
+  const measured = resources.some((r) => !r.schema?.fields?.length || r.schema.fields.some((f) => /^(number|integer)$/.test(f.type) && !/(^|_)(id|code|year|number|no)$/i.test(f.name)));
+  if (!views.length && (!commons || hosted)) (measured ? error : warn)(`views: no chart; a page with data opens with one${measured ? "" : " (a plain lookup list may do without)"}`);
   if (views.length > 3) warn(`views: ${views.length} charts; one to three`);
   views.forEach((v, i) => checkView(v, i, error, warn, (view, field) => columnRange(dir, resources, view, field), (view, field) => columnValues(dir, resources, view, field)));
 
   // README
   const readme = existsSync(join(dir, "README.md")) ? readFileSync(join(dir, "README.md"), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim() : "";
+  const opening = readme.split(/\n\s*\n/)[0] ?? "";
+  if (/frozen snapshot|\bretrieved\b|\bvintage\b|\bTable \d|\b\d[\d,]* rows\b/i.test(opening)) warn("README.md: the opening paragraph holds method detail; lead with the finding and move it down");
   if (!readme) error("README.md: missing");
   else {
     const opening = readme.split(/\n\s*\n/)[0];
@@ -173,7 +178,7 @@ export function checkPage(dir) {
       const c = commons.cached;
       if (!c?.date || !c?.source || !c?.path) error("commons.cached: hosted data needs {date, source, path}");
       // The publisher's own written permission counts too, if the README links to it.
-      const own = (l) => l.path && readme.includes(l.path) && !/no licen[cs]e|not stated|unknown|unclear|non-?commercial|\b(NC|ND)\b/i.test(l.name);
+      const own = (l) => l.path && readme.includes(l.path) && !/^terms\b|no licen[cs]e|not stated|unknown|unclear|non-?commercial|\b(NC|ND)\b/i.test(l.name);
       if (![].concat(pkg.licenses ?? []).some((l) => own(l) || /^(CC0|CC-BY(-SA)?-\d|PDDL|ODC-BY|ODbL|OGL|US-PD|other-pd|MIT|Apache|BSD|Unicode)/i.test(l.name))) error("licenses: hosted data needs an open licence (SPDX name) or the publisher's own written permission, linked in the README; otherwise host nothing and link");
       if (!/snapshot/i.test(readme)) error('README.md: say under Caveats that our copy is a snapshot with its date');
     }

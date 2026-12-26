@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dataset-check: the Commons dataset standard as code (docs/dataset-standard.md).
+ * dataset-check: the dataset standard (Core) as code (docs/dataset-standard.md).
  *
  *   node scripts/dataset-check.mjs <dir> --new [--prepublish] [--live] [--json]
  *   node scripts/dataset-check.mjs <dir> [--live]            stock level, one dataset
@@ -515,7 +515,7 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, baseli
 export function formatStockReport(results, { date = new Date().toISOString().slice(0, 10), partial = false } = {}) {
   const count = (s) => results.filter((r) => r.status === s).length;
   const lines = [
-    `# Commons dataset check, ${date}`,
+    `# Dataset check, ${date}`,
     "",
     `Standard: https://github.com/datasets/datapressr/blob/main/docs/dataset-standard.md (stock level).`,
     "",

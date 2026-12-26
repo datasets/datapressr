@@ -1,4 +1,4 @@
-# Keepalive for a living dataset (Commons dataset standard, rule 7).
+# Keepalive for a living dataset (Core dataset standard, rule 7).
 # GitHub disables scheduled workflows in a public repo after 60 days without a
 # commit, so a refresh job that commits only when the data changes switches
 # itself off silently. Once a month this re-enables the repo's workflows through

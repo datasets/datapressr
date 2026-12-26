@@ -19,9 +19,9 @@
 
    `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file: `"gate": { "dateField": "year", "resources": { "data/by-state.csv": { "minRows": 150, "key": ["year", "state"] }, "data/total.csv": { "minRows": 50, "key": ["year"] } } }`. `maxKeyLoss` is the share of old keys that may vanish; without it the limit is 5%. A small file whose members change (a top five, a latest-year ranking) needs `"maxKeyLoss": 1`, or the first refresh with new figures blocks itself.
 5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. If the data is yearly and the job monthly, say both: "Updated yearly, in late September; a scheduled job checks monthly". Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
-6. **Charts:** no fixed end on the time axis, and titles that stay true for a while ("down by more than four-fifths since 1986"). Labels, titles and text that name the latest year or value are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
+6. **Charts:** no fixed end on the time axis, and titles that stay true for a while ("down by more than four-fifths since 1986"). Where you can, let `build.mjs` write the sentences and labels that quote the newest figure. The rest name their year, so they stay true, and are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
 
-A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }` (the day we copied it; if the data itself is older, the description and Upkeep give that date), says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look.
+A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }` (the day we copied it; if the data itself is older, the description and Upkeep give that date), says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look, and open an issue in the dataset's repo with that month in its title.
 
 ## Make the build refuse bad data
 
@@ -30,7 +30,7 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Stop when the headline number is out of any plausible range (a share outside 0 to 100, a country total ten times last year's). The gate checks shape, not scale: a source that switches from percent to a fraction passes it.
 - No figure in the source is an empty cell, never 0; if there are real zeros too, say under Data what a 0 means.
 - An error in the source itself: say under Caveats which it is, and whether you corrected it or passed it on.
-- No rows found, or a page that no longer reads: stop with an error. A job that prints "keeping the old data" and ends green hides the fault for years.
+- No rows found, or a page that no longer reads: stop with an error. A job that prints "keeping the old data" and ends green hides the fault for years; let it fail, and what is published stays as it was.
 - Turn the source's status codes (estimated, suppressed, unreliable) into a column in plain words, and keep a suppressed value empty, never 0.
 - A value that cannot be true (a retirement age of 0): leave it empty, and list it under Caveats. One that is only surprising: keep it, and say so.
 - A sudden jump that looks like a change of method: say where under Caveats, and that the source doesn't explain it, if it doesn't. Don't build a finding on it.

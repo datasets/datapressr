@@ -39,10 +39,10 @@ That is the quickest chart, fine for a first look: it shows raw field names and 
 Dataset-page charts are the black mode of DataHub's chart house style ([chart-style.md](https://github.com/datasets/datapressr/blob/main/skills/story/references/chart-style.md) in the `story` skill; blog charts are the blue-accent mode). For `specType: plot` views:
 
 - **One series in ink `#111827`**: `"stroke": "#111827"` on the line, bars `"fill": "#111827"`, optional wash `areaY` with `"fill": "#111827", "fillOpacity": 0.06, "tip": false`. No blue, red or renderer default for a single series.
-- **Two series**: headline in ink, the other in context grey `#8b929d`, each named with a `text` mark; **three or more equal series**: leave `stroke` unset and keep the renderer's palette and legend (the declared exception).
+- **Two series**: headline in ink, the other in context grey `#8b929d`, each named with a `text` mark; **three or more**: the main one in ink, the rest in light grey `#b6bcc6`, each named with a `text` mark; if none is the main one, make it a ranking or several charts.
 - **Annotations grey and dashed**: `ruleX`/`ruleY` with `"stroke": "#8b929d", "strokeDasharray": "4,4", "tip": false` plus a `text` label (`"fontSize": 11, "textAnchor": "start", "dx": 6`) naming the thing and its value. Leave text fill unset (the renderer paints `#555`).
 - **The renderer ignores** `strokeWidth`, `fontWeight`, `rotate` and text `fill`: do not write them. Reference: [nuclear-warheads](https://datahub.io/core/nuclear-warheads).
 
 ## Limits
 
-`views` is a DataHub feature. On a host that doesn't render it, the dataset page simply shows no chart — `SUMMARY.md` must stand on its own without them. `views` cannot annotate or direct-label; an annotated chart is a story's job (the `story` skill's Observable Plot charts).
+`views` is a DataHub feature. On a host that doesn't render it, the dataset page simply shows no chart — `SUMMARY.md` must stand on its own without them. `plot` views can carry a few labels (`text` marks); for a dataset page follow the `dataset-page` skill's `references/charts.md`. A chart with a full annotation layer is a story's job.

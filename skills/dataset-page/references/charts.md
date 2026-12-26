@@ -7,7 +7,7 @@ Charts are the `views` in `datapackage.json`. DataHub draws them; you never comm
 1. Write the finding as a sentence. The first chart shows that sentence and nothing else.
 2. Choose the form: change over time → line; ranking → horizontal bars, longest first; then and now → bars for now, with a dot at then (below); two or three things compared → lines, one black, the rest grey.
 3. If the line is flat or its two ends say it all, a ranking or a comparison is usually the better first chart.
-4. The chart covers the period the title talks about. A total is not drawn with its parts.
+4. The chart covers the period the title talks about. A total is not drawn as if it were one of its parts; an average or total for comparison goes in grey.
 5. A second chart earns its place by making a different point. Three is the most.
 
 ## A line, ready to adapt

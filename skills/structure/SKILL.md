@@ -178,7 +178,7 @@ Recommended otherwise, most of all when a heuristic selects or classifies record
 5. **Run the gates**: validator, double build with identical hashes, `npm test`.
 6. **Verdict**: `APPROVED`, or numbered findings with `file:line`.
 
-**Record it** like the `story` outline review: in the dataset README under `## Review` (or the Bead's close notes), one block per round with the reviewer's identity, the commit and SHA-256 of `datapackage.json` and each data file, the re-derived values and their source locations, each mutation and what caught it, the gate results and the verdict. Findings go back to the author, each fix with a check that fails without it; the new revision gets a new round. Elapsed time is not approval.
+**Record it** in a `FACTS.md` that is not published (Core), the commit message (Commons) or the task's closing notes, never in the README, which is for readers, one block per round with the reviewer's identity, the commit and SHA-256 of `datapackage.json` and each data file, the re-derived values and their source locations, each mutation and what caught it, the gate results and the verdict. Findings go back to the author, each fix with a check that fails without it; the new revision gets a new round. Elapsed time is not approval.
 
 Why: in both source-discovery runs the most valuable finding came from a fresh reviewer. Tesla's shipped two wrong coverage rows with the right row count; the NWS build's figures were all correct, yet a reviewer showed that swapping the modern era's columns or dropping a category passed every check, because every check was derived from the extraction it was checking ([source discovery playbook](https://github.com/datasets/datapressr/blob/main/site/docs/source-discovery-playbook.md)).
 

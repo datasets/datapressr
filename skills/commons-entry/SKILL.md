@@ -96,4 +96,4 @@ git commit -m "Add <name>" && git pull --rebase && git push
 node <dataset-page skill>/scripts/look.mjs live commons/<name>
 ```
 
-Open every live picture. Later changes need only a push. Then report: the live link, what is hosted and under which licence, what the checker found, and what you did not check. If the entry answers a request in [datasets/commons issues](https://github.com/datasets/commons/issues), say which.
+Open every live picture. Later changes need only a push. Then report: the live link, what is hosted and under which licence, what the checker found, and what you did not check. If your team keeps a list of what is published, add the row. If the entry answers a request in [datasets/commons issues](https://github.com/datasets/commons/issues), comment there with the live link and close it, if you may; otherwise say which.
