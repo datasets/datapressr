@@ -241,7 +241,11 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
       // a column with one dated entry that lapses is not a populated column going
       // empty (smdg-master-terminal-facilities-list, 6 Dec 2026).
       const few = Math.max(2, Math.floor(data.length * 0.01));
-      s.emptyCols = s.header.filter((_, ci) => data.reduce((n, r) => n + ((r[ci] ?? "") === "" ? 0 : 1), 0) <= few).slice(0, MAX_EMPTY_COLS);
+      const filled = s.header.map((_, ci) => data.reduce((n, r) => n + ((r[ci] ?? "") === "" ? 0 : 1), 0));
+      s.emptyCols = s.header.filter((_, ci) => filled[ci] <= few).slice(0, MAX_EMPTY_COLS);
+      // A notes or flag column (values in at most 5% of rows) may empty for a good
+      // reason, such as late figures arriving (canada-maple-syrup, 26 Dec 2026).
+      s.sparseCols = s.header.filter((_, ci) => filled[ci] > few && filled[ci] <= data.length * 0.05).slice(0, MAX_EMPTY_COLS);
     }
     return compact(s);
   }
@@ -390,7 +394,9 @@ export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFie
   if (cur.emptyCols && prev.header && cur.header && prev.rows > 0) {
     const prevEmpty = new Set(prev.emptyCols ?? []);
     for (const c of cur.emptyCols) {
-      if (prev.header.includes(c) && !prevEmpty.has(c)) errors.push(`${cur.path}: column "${c}" is now entirely empty (it had values before)`);
+      if (!prev.header.includes(c) || prevEmpty.has(c)) continue;
+      if (prev.sparseCols?.includes(c)) warnings.push(`${cur.path}: column "${c}" is now empty; it only had a few values before`);
+      else errors.push(`${cur.path}: column "${c}" is now entirely empty (it had values before)`);
     }
   }
   return { errors, warnings };

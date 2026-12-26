@@ -116,6 +116,16 @@ test("same shape: header change fails unless the schema changed with it or allow
   // A column with a single value that lapses is not a populated column going empty.
   const oneValue = csv("a,b\n" + Array.from({ length: 20 }, (_, i) => `${i},${i === 3 ? "2026-11-30" : ""}`).join("\n") + "\n");
   assert.deepEqual(compareFile(oneValue, empty).errors, []);
+  // Nor is a notes column with a few entries (canada-maple-syrup, 26 Dec 2026): a warning.
+  const notes = (n, of = 100) => csv("a,b\n" + Array.from({ length: of }, (_, i) => `${i},${i < n ? "not available" : ""}`).join("\n") + "\n");
+  const few = compareFile(notes(4), notes(0));
+  assert.deepEqual(few.errors, []);
+  assert.match(few.warnings.join("\n"), /column "b" is now empty; it only had a few values/);
+  assert.match(compareFile(notes(30), notes(0)).errors[0], /entirely empty/);
+  // The baseline survives being saved as JSON, as the nightly run does.
+  assert.deepEqual(compareFile(JSON.parse(JSON.stringify(notes(4))), notes(0)).errors, []);
+  // In a short file half the rows is populated, however few they are.
+  assert.match(compareFile(notes(4, 8), notes(0, 8)).errors[0], /entirely empty/);
 });
 
 test("two baselines (last night and a month ago) catch a slow leak once", () => {
