@@ -215,8 +215,11 @@ export function readmeRowCounts({ readme, tables, scheduled }) {
   for (const m of readme.matchAll(/(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{3,7})\s+(?:data\s+)?rows\b/g)) {
     const n = toInt(m[1]);
     if (n < 100 || counts.has(n) || n % 100 === 0) continue;
+    // A count given with its date ("1,102 rows on 28 November 2026") is true as written.
+    const around = readme.slice(Math.max(0, m.index - 90), m.index + m[0].length + 90);
+    if (/\b20\d\d\b|first edition|at the time|when (built|published)/i.test(around)) continue;
     // A sum of files, or a count for a subset, is common: only flag a near miss, which is a stale count.
-    const near = [...counts].some((c) => Math.abs(c - n) <= Math.max(60, c * 0.02));
+    const near = [...counts].some((c) => Math.abs(c - n) <= Math.max(15, c * 0.01));
     if (near) out.push(`README says "${m[0]}" but the files have ${[...new Set(tables.map((t) => t.rows.length))].join(", ")} rows${scheduled.length ? ": the refresh job changes this, so round it or leave it out" : ""}`);
   }
   return [...new Set(out)];
@@ -239,7 +242,8 @@ export function collectLinks({ pkg, readme }) {
   const prose = readme.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
   // [text](url), allowing one pair of brackets inside the address.
   for (const m of prose.matchAll(/\]\(\s*<?(https?:\/\/(?:[^\s()<>]|\([^\s()]*\))+)>?/g)) links.add(m[1]);
-  for (const m of prose.matchAll(/(?<![(<\w])https?:\/\/[^\s)<>"'\]]+/g)) links.add(m[0].replace(/[.,;:*]+$/, ""));
+  for (const m of prose.matchAll(/(?<![(<\w])https?:\/\/(?:[^\s()<>"'\]]|\([^\s()]*\))+/g)) links.add(m[0].replace(/[.,;:*]+$/, ""));
+  for (const m of prose.matchAll(/href=["'](https?:\/\/[^"']+)["']/g)) links.add(m[1]);
   const walk = (o) => {
     if (typeof o === "string") { if (/^https?:\/\//.test(o)) links.add(o); }
     else if (o && typeof o === "object") for (const v of Object.values(o)) walk(v);
@@ -249,8 +253,11 @@ export function collectLinks({ pkg, readme }) {
   return [...links].filter((u) => !/localhost|example\.(org|com|net)|\{|\$|%7B/.test(u) && !/\/(api|rest|v\d+|submissions|sdmx)(\/[^/]*)?\/?$/i.test(u) && !/\/api\/.*\/$/i.test(u) && !/badge(-icon)?\.svg/i.test(u));
 }
 
-/** Open a link once. dead: the site says it is gone. unknown: refused, slow or blocked (not counted). */
-export async function linkStatus(url, { fetchImpl = fetch, timeout = 20000 } = {}) {
+/**
+ * Open a link. dead: the site says it is gone. unknown: refused, slow or blocked (not counted).
+ * A link that redirects to a general page counts as fine, so moved pages are missed.
+ */
+export async function linkStatus(url, { fetchImpl = fetch, timeout = 20000, retry = true } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
   try {
@@ -260,6 +267,8 @@ export async function linkStatus(url, { fetchImpl = fetch, timeout = 20000 } = {
     return res.ok ? "ok" : "unknown";
   } catch (e) {
     const code = e?.cause?.code ?? "";
+    // A name that does not resolve is asked twice, so one network blip is not a dead link.
+    if (code === "ENOTFOUND" && retry) return linkStatus(url, { fetchImpl, timeout, retry: false });
     return code === "ENOTFOUND" ? "dead" : "unknown";
   } finally { clearTimeout(timer); }
 }
