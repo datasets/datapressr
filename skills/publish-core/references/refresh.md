@@ -4,7 +4,7 @@
 
 ## Set it up
 
-1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`, and add `npm ci` before the build in `update.yml`. For a zip, call `unzip -p`, which GitHub's machines have.
+1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Give it an `--offline` flag that builds from the file already in `archive/`, so the next refresh can be rehearsed. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`, and add `npm ci` before the build in `update.yml`. For a zip, call `unzip -p`, which GitHub's machines have.
 2. **Copy in** `update.yml` and `keepalive.yml` from this skill's `template/workflows/` to `.github/workflows/`. (GitHub turns scheduled jobs off after 60 quiet days; the keepalive prevents that.)
 3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run every month, so late corrections come through too.
 4. **Declare it** in `datapackage.json`:

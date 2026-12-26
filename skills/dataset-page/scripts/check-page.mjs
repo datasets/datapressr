@@ -132,6 +132,8 @@ export function checkPage(dir) {
     if (description.length < 80) warn(`description: only ${description.length} characters; two sentences, the finding then what the data holds`);
     if (!commons && !NUMBER.test(first.replace(/\b(1[5-9]|20)\d\d\b/g, ""))) error(`description: the first sentence has no finding: "${first}"`);
     if (!commons && /^(the )?(number|share|percentage|percent|rate|every|each|all|annual|monthly|weekly|daily|yearly|how many|data on|estimates?|figures|records?|a list|list) /i.test(first)) warn(`description: opens with what the file covers; put the finding first: "${first}"`);
+    const year = pkg.upkeep?.mode === "frozen" && /^\d{4}/.exec(pkg.upkeep.snapshot ?? "")?.[0];
+    if (year && !/\b(1[5-9]|20)\d\d\b/.test(first)) warn(`description: the data is a frozen snapshot, but the first sentence has no year, so it reads as true today: "${first}"`);
     if (/frozen snapshot|\brows?\b|retrieved|\bvintage\b|\bTable \d|\blicen[cs]ed?\b|CC[- ]BY|\bcaveat/i.test(description)) error("description: holds method, licence or upkeep detail; move it to the README");
   }
   if (keywords.length < 5) error(`keywords: ${keywords.length}; give 5 or more phrases people search for`);
