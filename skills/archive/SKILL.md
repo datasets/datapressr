@@ -17,11 +17,11 @@ The step between "worth pursuing" and "worth cleaning." Once this is done, the r
    | Its own terms, which allow reuse with credit | Go ahead. Record the terms under their own short name with a link, and the credit line they ask for |
    | Non-commercial, or no licence stated | Go ahead with facts and figures. Record exactly that ("CC-BY-NC-4.0", "No licence stated" with the page where you looked); never upgrade it to an open licence |
    | No redistribution, no derived versions, or no automated download | Don't fetch it and don't host it. Look for another official source; failing that, a Commons entry that only links (the `commons-entry` skill) |
-   | A login, a CAPTCHA, a bot check or a 403 to scripts | Stop. Don't disguise the script or work round it. Look for the publisher's documented API or bulk download, or ask a person to download the file |
+   | A login, a CAPTCHA, a bot check or a 403 to scripts | Stop. Don't disguise the script or work round it. Look for a documented API or download that the publisher links to from an open page (don't guess addresses on its other hosts). Failing that, ask a person: name the page, the exact files and the folder to put them in (`archive/`), and have them save the terms page too. Record who fetched it as "downloaded by hand" with the date, never a name. Such a dataset is frozen, unless a script can fetch the updates. No person to ask: pick another source |
 
    **Source down?** Don't build a public dataset from Internet Archive copies of a source that will be back: note the date it returns and pick another. Archived copies are for sources that are gone for good, and the README says so.
 
-   Fetch from the original producer. A republisher (Our World in Data, Kaggle, a Wikipedia table) shows what people want; follow its citation back to the source. If only the republisher can be fetched, use it and say so in the README.
+   Fetch from the original producer. A republisher (Our World in Data, Kaggle, a Wikipedia table) shows what people want; follow its citation back to the source. If only the republisher can be fetched, use it and say so in the README, but not if its copy lacks half the subject or an edition the source has since published.
 
    Every request says who we are and never names a person: `User-Agent: DataHub (datahub.io)`.
 

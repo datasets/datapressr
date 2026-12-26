@@ -24,7 +24,7 @@ In the commands below, `$S` is the folder that holds this skill. Keep scratch fi
 
 Do them in order. Each has a check that must pass before the next.
 
-1. **Pick the name and see that it is free.** Short, plain, what people search: `us-dams`, `norway-oil-fund`. Not the agency or the table number. `curl -s -o /dev/null -w '%{http_code}' https://datahub.io/core/<name>` must say 404: linking to a name in use overwrites that dataset. Also search [datahub.io/core](https://datahub.io/core) and `gh repo list datasets -L 1000` for the same data under another name; if it is there, improve that one.
+1. **One test request, then the name.** Fetch the source's page, file and terms once, as `DataHub (datahub.io)`. A 403 or a bot check: go to the `archive` skill's table before doing anything else. Then pick the name and see that it is free. Short, plain, what people search: `us-dams`, `norway-oil-fund`. Not the agency or the table number. `curl -s -o /dev/null -w '%{http_code}' https://datahub.io/core/<name>` must say 404: linking to a name in use overwrites that dataset. Also search [datahub.io/core](https://datahub.io/core) and `gh repo list datasets -L 1000` for the same data under another name; if it is there, improve that one.
 
 2. **Terms, then the raw file:** the `archive` skill. Its first step decides whether you may go on.
 

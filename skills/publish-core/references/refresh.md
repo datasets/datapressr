@@ -19,7 +19,7 @@
 
    `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file: `"gate": { "dateField": "year", "resources": { "data/by-state.csv": { "minRows": 150, "key": ["year", "state"] }, "data/total.csv": { "minRows": 50, "key": ["year"] } } }`. Leave `maxKeyLoss` out for a file whose members change (a top five, a latest-year ranking).
 5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
-6. **Charts:** no fixed end on the time axis, and and titles that stay true for a while ("down by more than four-fifths since 1986"). Labels, titles and text that name the latest year or value are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
+6. **Charts:** no fixed end on the time axis, and titles that stay true for a while ("down by more than four-fifths since 1986"). Labels, titles and text that name the latest year or value are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
 
 A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`, says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look.
 
@@ -56,5 +56,6 @@ When the job commits new data it opens one issue: the numbers quoted on the page
 | Statistics Canada | its data service (`www150.statcan.gc.ca/t1/wds/rest/getFullTableDownloadCSV/<table>/en` returns a zip address); table pages refuse scripts. Its own open licence asks for a set notice in the README |
 | World Bank, ABS, data.gov.sg, IMF APIs | plain requests |
 | BLS | `api.bls.gov` only (small daily limit); www.bls.gov and download.bls.gov refuse scripts |
+| NHS England (digital.nhs.uk), IEA (iea.org) | refuse scripts on every page; a person must download |
 | FRED, ECB, Ember's web pages, US Fish and Wildlife | often refuse GitHub's machines; test before declaring living |
 | SEC EDGAR | wants a company name and an email in the User-Agent: use the team's shared address, never a person's |
