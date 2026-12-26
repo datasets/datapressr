@@ -41,7 +41,7 @@ Follow step 1 of the `archive` skill. Then:
 
 **Where this and `archive`, `structure`, `init` or `dataset-page` differ, this wins for a Commons entry:** no raw copy, no `build.ts`, the title and README below.
 
-Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build script at `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file.
+Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build script at `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file, unless the whole dataset is that table.
 
 ## 2. Take the screenshot
 
@@ -96,4 +96,4 @@ git commit -m "Add <name>" && git pull --rebase && git push
 node <dataset-page skill>/scripts/look.mjs live commons/<name>
 ```
 
-Open every live picture. Later changes need only a push. Then report: the live link, what is hosted and under which licence, what the checker found, and what you did not check. If your team keeps a list of what is published, add the row. If the entry answers a request in [datasets/commons issues](https://github.com/datasets/commons/issues), comment there with the live link and close it, if you may; otherwise say which.
+Open every live picture. Later changes need only a push, no `publish.sh`; have the new and changed parts checked first, as in section 5. Then report: the live link, what is hosted and under which licence, what the checker found, and what you did not check. If your team keeps a list of what is published, add the row. If the entry answers a request in [datasets/commons issues](https://github.com/datasets/commons/issues), comment there with the live link and close it, if you may; otherwise say which.
