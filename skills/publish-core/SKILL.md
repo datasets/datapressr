@@ -46,7 +46,7 @@ Do them in order. Each has a check that must pass before the next.
    node "$S"/scripts/dataset-check.mjs . --new --prepublish
    ```
 
-   No errors. The folder must have the dataset's name.
+   No errors, and every warning fixed or explained in your report. The folder must have the dataset's name.
 
 7. **The independent check:** [references/independent-check.md](references/independent-check.md). Someone who did not build it, before it goes public. Fix what they find; go on only from a PASS or with every must-fix fixed and rechecked.
 

@@ -28,6 +28,9 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Pick columns by name or by the source's code, never by position.
 - Stop with an error when an expected column, country or unit is missing, or a code you don't know appears.
 - Stop when the headline number is out of any plausible range (a share outside 0 to 100, a country total ten times last year's). The gate checks shape, not scale: a source that switches from percent to a fraction passes it.
+- No figure in the source is an empty cell, never 0; if there are real zeros too, say under Data what a 0 means.
+- An error in the source itself: say under Caveats which it is, and whether you corrected it or passed it on.
+- No rows found, or a page that no longer reads: stop with an error. A job that prints "keeping the old data" and ends green hides the fault for years.
 - Turn the source's status codes (estimated, suppressed, unreliable) into a column in plain words, and keep a suppressed value empty, never 0.
 - A value that cannot be true (a retirement age of 0): leave it empty, and list it under Caveats. One that is only surprising: keep it, and say so.
 - A sudden jump that looks like a change of method: say where under Caveats, and that the source doesn't explain it, if it doesn't. Don't build a finding on it.

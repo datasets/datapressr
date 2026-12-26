@@ -31,7 +31,7 @@ export const BUNDLES = {
   // publish-core's checkers and repo template, so a teammate's copy publishes to Core
   // without this repo (datapressr-6qq). Workflows sit in a plain folder because
   // some installers skip dot-directories.
-  ...Object.fromEntries(["dataset-check", "data-health", "data-gate", "validate-datapackage"].map((f) => [`skills/publish-core/scripts/${f}.mjs`, (root) => readFileSync(join(root, `scripts/${f}.mjs`), "utf8")])),
+  ...Object.fromEntries(["dataset-check", "data-health", "fault-checks", "data-gate", "validate-datapackage"].map((f) => [`skills/publish-core/scripts/${f}.mjs`, (root) => readFileSync(join(root, `scripts/${f}.mjs`), "utf8")])),
   ...Object.fromEntries(["dataset-check", "update", "keepalive"].map((f) => [`skills/publish-core/template/workflows/${f}.yml`, (root) => readFileSync(join(root, `templates/commons-dataset/.github/workflows/${f}.yml`), "utf8")])),
   "skills/publish-core/template/config.json": (root) => readFileSync(join(root, "templates/commons-dataset/config.json"), "utf8"),
   // story-check's helpers, so a copy of the story skill runs its checker (datapressr-7e4).
