@@ -354,3 +354,14 @@ test("a comment or blank line above the cron line does not hide the schedule", (
   const dir = fixture((f) => { f[".github/workflows/update.yml"] = "on:\n  schedule:   # monthly\n    # the source publishes in December\n\n    - cron: \"23 6 20 * *\"\n"; });
   assert.deepEqual(scheduledWorkflows(dir).filter((s) => /update/.test(s.file)).map((s) => s.cadence), ["monthly"]);
 });
+
+test("a short list in a living dataset must say how many of its members may change", () => {
+  const living = (gate) => fixture((f) => {
+    f["datapackage.json"].upkeep = { mode: "living", refresh: "monthly", workflow: ".github/workflows/update.yml", gate: { resources: { "data/widgets.csv": gate } } };
+    f[".github/workflows/update.yml"] = "on:\n  schedule:\n    - cron: \"23 6 20 * *\"\n";
+  });
+  const warned = (gate) => checkDataset(living(gate), { level: "new" }).warnings.some((w) => /maxKeyLoss/.test(w));
+  assert.ok(warned({ key: ["widgets"] }));
+  assert.ok(!warned({ key: ["widgets"], maxKeyLoss: 1 }));
+  assert.ok(!warned({ key: ["year"] }));
+});

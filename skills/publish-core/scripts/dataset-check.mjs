@@ -244,6 +244,16 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
       if (ageDays > limit) rule(declared, `stale: ${mode} dataset refreshed ${cadence}, but data/ last changed ${Math.floor(ageDays)} days ago (${facts.lastDataCommit.slice(0, 10)}); limit ${limit} days${maxLag ? " (upkeep.maxLagDays)" : ""}`);
     }
   }
+  // A short list whose members change (a top ten) hits the gate's 5% default on
+  // the first refresh that changes it (effective-retirement-age, 26 Dec 2026).
+  if (String(mode).startsWith("living") && dataHealth) {
+    for (const [path, f] of Object.entries(files)) {
+      const g = dataHealth.gateConfig(pkg, path), key = [].concat(g.key ?? []);
+      if (key.length && f.rows > 0 && f.rows <= 60 && typeof g.maxKeyLoss !== "number" && !key.some((k) => k === g.dateField || /^(year|date|month|quarter|week|day)$/i.test(k)))
+        warnings.push(`${path}: a list of ${f.rows} with key ${key.join(", ")} and no \`maxKeyLoss\`, so the refresh stops when more than 5% of them change; set "maxKeyLoss": 1 if its members can change, 0 if they can't`);
+    }
+  }
+
   // GitHub disables scheduled workflows after 60 days without a commit: a living job needs a keepalive.
   if (String(mode).startsWith("living") && (scheduled.length || mode === "living") && !keepaliveWorkflow(dir)) {
     rule(mode === "living", "no keepalive workflow: GitHub disables scheduled jobs after 60 days without a commit; copy templates/commons-dataset/.github/workflows/keepalive.yml from datasets/datapressr (standard rule 7)");
