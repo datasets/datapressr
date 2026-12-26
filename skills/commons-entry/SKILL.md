@@ -65,7 +65,7 @@ No title line, no "this is a Commons entry". In this order:
 4. `## Getting the data`: what is hosted here (linked), what is at the source (linked, with sizes and format), the licence with its link, and who to credit.
 5. `## Caveats`: for hosted data first "Our copy is a snapshot taken on <date>. We don't maintain it: go to the source for updates." Then what a user would trip over: duplicates, gaps, codes, changes you made.
 
-The rules for wording, testing claims and charts are the `dataset-page` skill's, sections 2 to 5. Run its two scripts on the folder and open every picture:
+The rules for wording, testing claims and charts are the `dataset-page` skill's, sections 2 to 5. Run its two scripts on the folder and open every picture (an entry that only links out has no chart, so the preview has nothing to draw):
 
 ```sh
 node <dataset-page skill>/scripts/check-page.mjs <name> --links

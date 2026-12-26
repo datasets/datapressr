@@ -20,7 +20,7 @@ Two levels:
 |---|---|---|---|
 | 1 | `datapackage.json` passes `validate-datapackage.mjs` with no errors (metadata, README MDX; for a new dataset also every CSV value against the schema) | error | error (values not checked nightly: cheap and fast; rule 15 covers the data) |
 | 2 | `name` is URL-safe and equals the repo (directory) name; `title` and `description` are set | error | warning |
-| 3 | **Licence recorded:** `licenses` names one on the open list below, or records the source's own terms (short name, `path` to them, and the same link under the README's "Source and licence"), which passes with a warning | error | warning |
+| 3 | **Licence recorded:** `licenses` names one on the open list below, or records the source's own terms (short name, `path` to them, and the same link under the README's "Source and licence"), which passes with a warning. Terms that forbid republishing or changes (such as `CC-BY-NC-ND-4.0`) fail | error | warning |
 | 4 | **Clear primary source:** `sources` has at least one entry with an `http(s)` `path` | error | warning |
 | 5 | Every resource has a `schema` with typed fields; identifying columns have a `primaryKey` | error | warning |
 | 6 | **Upkeep declared at birth:** `upkeep.mode` is `frozen` (with `upkeep.snapshot`, a date) or `living` (with `upkeep.refresh`, a cadence, and `upkeep.workflow`, a scheduled GitHub Actions file that exists) | error | warning |

@@ -153,6 +153,7 @@ async function main() {
   const jobs = [];
   if (mode === "preview") {
     const pkg = JSON.parse(readFileSync(join(target, "datapackage.json"), "utf8"));
+    if (!pkg.views?.length && pkg.commons) { console.log("No chart to draw: right for an entry that only links to its source."); process.exit(0); }
     if (!pkg.views?.length) { console.error("No `views` in datapackage.json: the page would have no chart."); process.exit(1); }
     const csvs = pkg.views.map((v) => {
       const name = [].concat(v.resourceName ?? v.resources ?? [])[0];

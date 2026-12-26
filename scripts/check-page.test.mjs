@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkPage } from "../skills/dataset-page/scripts/check-page.mjs";
+import { checkPage, markdownLinks } from "../skills/dataset-page/scripts/check-page.mjs";
 import { ignoredSettings, previewHtml } from "../skills/dataset-page/scripts/look.mjs";
 
 const line = { type: "line", x: "year", y: "warheads", stroke: "#111827" };
@@ -39,6 +39,7 @@ test("a page written to the rules has no errors or warnings", () => {
 
 for (const [name, mutate, level, pattern] of [
   ["a description that opens with what the file covers", (p) => { p.description = "Estimates of nuclear warheads held by each country from 1945 to 2026, compiled from the yearly figures of the Federation of American Scientists."; }, "errors", /no finding/],
+  ["an opener whose only number is a figure of speech", (p) => { p.description = "Data for the first time on zinc in one place. Tonnes of zinc mined by country every year since 1970, from the US Geological Survey."; }, "errors", /no finding/],
   ["a scope opener that happens to hold a number", (p) => { p.description = "The number of warheads held by nine countries since 1945. The total peaked at about 70,000 in 1986 and has since fallen to about 12,000."; }, "warnings", /what the file covers/],
   ["method in the description", (p) => { p.description += " Frozen snapshot, 820 rows."; }, "errors", /method, licence or upkeep/],
   ["an overlong description", (p) => { p.description += " More.".repeat(30); }, "errors", /300 at most/],
@@ -70,4 +71,12 @@ test("the preview escapes text and carries each view's CSV", () => {
   assert.ok(!html.includes("</script><b>x"));
   assert.match(html, /1986,70374/);
   assert.deepEqual(ignoredSettings(PKG.views[0].spec), []);
+});
+
+test("odd but valid input does not crash the checker", () => {
+  assert.ok(check((p) => { p.licenses = { name: "CC0-1.0" }; p.views[0].spec.marks[0].stroke = 3; }));
+});
+
+test("a link with brackets is read whole", () => {
+  assert.deepEqual(markdownLinks("[Mercury](https://en.wikipedia.org/wiki/Mercury_(planet)) and [a](https://a.org/b)."), ["https://en.wikipedia.org/wiki/Mercury_(planet)", "https://a.org/b"]);
 });

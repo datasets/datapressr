@@ -31,7 +31,7 @@ test("the push skill runs `dh publish` with an explicit publication and states D
   assert.match(skill, /README\.md/);
   assert.match(skill, /series\[0\]/);
   assert.match(skill, /Never upload to `core`/);
-  assert.match(skill, /Core is published from GitHub: use the publish-core skill/);
+  assert.match(skill, /Core and Commons are published from GitHub: use publish-core or commons-entry/);
   assert.doesNotMatch(skill, /DATAHUB_PUBLICATION:-core/);
   assert.match(skill, /Never run `dh login` yourself/);
   assert.match(skill, /command -v dh/);

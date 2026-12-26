@@ -41,13 +41,13 @@ const GIT_SYNC_JUNK = ["archive", "scripts", "AGENTS.md", "node_modules", "packa
 const CORE_URL = "https://datahub.io/core";
 const UA = { "user-agent": "datasets-commons-dataset-check" };
 
-/** Upper ends of x-axis domains in a Vega-Lite spec that look like a year or a date (e.g. "domain": [1970, 2025]). */
+/** Upper ends of x-axis domains in a Vega-Lite or Plot spec that look like a year or a date (e.g. "domain": [1970, 2025]). */
 export function cappedTimeAxes(spec) {
   const ends = [];
   const visit = (o) => {
     if (Array.isArray(o)) return o.forEach(visit);
     if (!o || typeof o !== "object") return;
-    const dom = o.x?.scale?.domain;
+    const dom = o.x?.scale?.domain ?? o.x?.domain;   // Vega-Lite, then Plot
     if (Array.isArray(dom) && dom.length === 2) {
       const end = dom[1];
       if ((typeof end === "number" && end >= 1800 && end <= 2200) || (typeof end === "string" && /^\d{4}(-\d\d){0,2}$/.test(end))) ends.push(end);
@@ -62,6 +62,18 @@ export function normaliseLicense(l) {
   const raw = String(l?.name ?? l?.id ?? l?.type ?? "").trim();
   if (OPEN_LICENSES.has(raw)) return raw;
   return LICENSE_ALIASES[raw.toLowerCase()] ?? null;
+}
+
+/** Terms that forbid republishing or changing the data, which rule a dataset out of Core. */
+const forbidsReuse = (l) => !normaliseLicense(l) && (
+  /-ND\b|no[- ]?deriv|all rights reserved/i.test(String(l?.name ?? "")) ||
+  /\b(no|non|not|prohibit\w*|forbid\w*)\b(?! (restrict|limit|condition|charge|fee))[^.;,]{0,30}\bre-?(distribut|publi)|\bre-?(distribut|publi)\w*( is| are)? (prohibited|forbidden|not (allowed|permitted))/i.test(`${l?.name ?? ""}; ${l?.title ?? ""}`));
+
+/** Does the README's "Source and licence" section link exactly this page? */
+function linksTerms(readme, url) {
+  const section = readme.split(/^##\s+/m).find((s) => /^[^\n]*licen[cs]e/i.test(s)) ?? "";
+  const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`${escaped}(?=[)\\s>"'\\]]|[.,;](\\s|$)|$)`).test(section);
 }
 
 /** Rough cadence of a GitHub Actions cron line: daily / weekly / monthly / quarterly. */
@@ -177,16 +189,18 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
   // Rule 3: open licence.
   const licenses = Array.isArray(pkg.licenses) ? pkg.licenses : [];
   if (licenses.length === 0) rule(isNew, "no `licenses`: record the licence or terms the source states (standard rule 3)");
+  else if (licenses.some(forbidsReuse)) rule(isNew, `licence ${licenses.filter(forbidsReuse).map((l) => JSON.stringify(l.name)).join(", ")} forbids republishing or changing the data: it can't go in Core. Link to the source from a Commons entry instead`);
   else if (!licenses.some((l) => (isNew ? OPEN_LICENSES.has(l.name) : normaliseLicense(l)))) {
     const named = licenses.map((l) => JSON.stringify(l.name ?? l.id ?? l.type)).join(", ");
     const known = licenses.map(normaliseLicense).find(Boolean);
-    // The source's own terms, recorded in full, are fine (Rufus, 4 Dec 2026): a short
+    // The source's own terms, recorded in full, are fine (owner, 4 Dec 2026): a short
     // name, a link to them, and the README's licence section pointing at the same page.
     const readme = existsSync(join(dir, "README.md")) ? readFileSync(join(dir, "README.md"), "utf8") : "";
-    const recorded = licenses.some((l) => l.name && /^https?:\/\//.test(l.path ?? "") && readme.includes(l.path));
+    const recorded = licenses.some((l) => l.name && /^https?:\/\//.test(l.path ?? "") && linksTerms(readme, l.path));
     if (isNew && known) errors.push(`licence ${named}: write it as "${known}"`);
     else if (isNew && !recorded) errors.push(`licence ${named} is not on the open list (${[...OPEN_LICENSES].join(", ")}). If these are the source's own terms, give \`path\` a link to them and quote them, with the same link, under "Source and licence" in README.md`);
-    else warnings.push(`licence ${named} is not on the open list: recorded as the source's own terms. Check they allow republishing`);
+    else if (recorded) warnings.push(`licence ${named} is not on the open list: recorded as the source's own terms. Check they allow republishing`);
+    else warnings.push(`licence ${named} is not on the open list, and the terms are not linked under "Source and licence" in README.md`);
   }
 
   // Rule 4: clear primary source.
@@ -285,7 +299,7 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
     // A living dataset's chart must not cap the time axis: next year's data would fall off it.
     if (upkeep?.mode === "living") {
       for (const end of cappedTimeAxes(v.spec)) {
-        warnings.push(`view ${v.name ?? i}: the x axis is fixed to end at ${end}, so refreshed data after it won't show; use "domainMin" with "nice": false`);
+        warnings.push(`view ${v.name ?? i}: the x axis is fixed to end at ${end}, so refreshed data after it won't show; ${v.specType === "plot" ? "leave `x.domain` out" : 'use "domainMin" with "nice": false'}`);
       }
     }
   }

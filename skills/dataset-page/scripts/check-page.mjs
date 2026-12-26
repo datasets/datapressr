@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ignoredSettings } from "./look.mjs";
 
-const NUMBER = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|half|halved|third|quarter|twice|double[ds]?|tripled?|most|least|highest|lowest|largest|smallest|first|last|none|never)\b/i;
+const NUMBER = /\d|\b(one (in|of every|out of)|two|three|four|five|six|seven|eight|nine|ten|half|halved|third|quarter|twice|double[ds]?|tripled?|most|least|highest|lowest|largest|smallest|none|never)\b/i;
 const HOUSE = new Set(["#111827", "#8b929d", "#6b7280", "#b6bcc6", "#4b5563", "#e5e7eb", "#e5e5e5", "#374151", "#d1d5db", "#ffffff", "#fff", "#555", "#555555"]);
 const words = (s) => String(s ?? "").trim().split(/\s+/).filter(Boolean).length;
 
@@ -61,7 +61,7 @@ function checkView(v, i, error, warn) {
       if (/^(line|dot)$/.test(m.type) && !m.stroke && !m.fill) warn(`${at}: a ${m.type} has no colour, so it comes out in DataHub's default blue; use #111827`);
       if (/^(bar|area|rect)/.test(m.type) && !m.fill) warn(`${at}: ${m.type} has no fill, so it comes out in DataHub's default blue; use #111827`);
     }
-    if (hues.size && !marks.some((m) => m.stroke && !m.stroke.startsWith("#"))) warn(`${at}: colours outside the black and grey house style: ${[...hues].join(", ")}`);
+    if (hues.size && !marks.some((m) => m.stroke && !String(m.stroke).startsWith("#"))) warn(`${at}: colours outside the black and grey house style: ${[...hues].join(", ")}`);
   } else if (v.specType === "vega-lite") {
     for (const o of objects(spec)) {
       if ("xOffset" in o || "yOffset" in o) error(`${at}: DataHub's Vega-Lite (5.1) ignores xOffset/yOffset and stacks the bars instead`);
@@ -102,7 +102,7 @@ export function checkPage(dir) {
     if (/frozen snapshot|\brows?\b|retrieved|\bvintage\b|\bTable \d|\blicen[cs]ed?\b|CC[- ]BY|\bcaveat/i.test(description)) error("description: holds method, licence or upkeep detail; move it to the README");
   }
   if (keywords.length < 5) error(`keywords: ${keywords.length}; give 5 or more phrases people search for`);
-  for (const l of pkg.licenses ?? []) if (String(l.name).length > 30) warn(`licence name "${l.name}" is long and wraps badly on the page; use a short name with the link`);
+  for (const l of [].concat(pkg.licenses ?? [])) if (String(l.name).length > 30) warn(`licence name "${l.name}" is long and wraps badly on the page; use a short name with the link`);
 
   // Charts
   const hosted = resources.some((r) => typeof r.path === "string" && !/^https?:/.test(r.path));
@@ -134,20 +134,23 @@ export function checkPage(dir) {
     if (hosted) {
       const c = commons.cached;
       if (!c?.date || !c?.source || !c?.path) error("commons.cached: hosted data needs {date, source, path}");
-      if (!(pkg.licenses ?? []).some((l) => /^(CC0|CC-BY(-SA)?-\d|PDDL|ODC-BY|ODbL|OGL|US-PD|other-pd|MIT|Apache|BSD|Unicode)/i.test(l.name))) error("licenses: hosted data needs an open licence stated by the source; otherwise host nothing and link");
+      if (![].concat(pkg.licenses ?? []).some((l) => /^(CC0|CC-BY(-SA)?-\d|PDDL|ODC-BY|ODbL|OGL|US-PD|other-pd|MIT|Apache|BSD|Unicode)/i.test(l.name))) error("licenses: hosted data needs an open licence stated by the source; otherwise host nothing and link");
       if (!/snapshot/i.test(readme)) error('README.md: say under Caveats that our copy is a snapshot with its date');
     }
   }
   return { errors, warnings };
 }
 
+/** Web links in Markdown, including ones with a pair of brackets in them. */
+export const markdownLinks = (md) => [...md.matchAll(/\]\((https?:(?:[^()\s]|\([^()\s]*\))+)/g)].map((m) => m[1]);
+
 /** Links that do not open: [{url, status}]. */
 export async function deadLinks(dir) {
   const pkg = JSON.parse(readFileSync(join(dir, "datapackage.json"), "utf8"));
   const readme = existsSync(join(dir, "README.md")) ? readFileSync(join(dir, "README.md"), "utf8") : "";
   const urls = [...new Set([
-    ...[pkg.licenses, pkg.sourceLicenses, pkg.sources].flatMap((l) => (l ?? []).map((x) => x.path)), pkg.homepage,
-    ...[...readme.matchAll(/\]\((https?:[^)\s]+)\)/g)].map((m) => m[1]),
+    ...[pkg.licenses, pkg.sourceLicenses, pkg.sources].flatMap((l) => [].concat(l ?? []).map((x) => x.path)), pkg.homepage,
+    ...markdownLinks(readme),
   ])].filter((u) => /^https?:/.test(u ?? ""));
   const probe = async (url) => {
     try {

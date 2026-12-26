@@ -35,13 +35,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- data/; then echo "Data unchanged"; exit 0; fi
+          if [ -z "$(git status --porcelain -- data/ datapackage.json)" ]; then echo "Data unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ datapackage.json
-          if [ -d archive ]; then git add archive/; fi
+          if [ -d archive ] && ! git check-ignore -q archive; then git add archive/; fi
           git commit -m "Update data"
-          git pull --rebase --quiet
+          git pull --rebase --autostash --quiet
           git push
           title="Data refreshed: check the numbers quoted on the page"
           if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[].number')" ]; then

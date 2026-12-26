@@ -44,11 +44,11 @@ Always pass `--publication` explicitly. Never rely on a default saved by `dh log
 
 ```sh
 pub="${DATAHUB_PUBLICATION:-datapressr}"
-case "$(printf %s "$pub" | tr A-Z a-z)" in core) echo "Core is published from GitHub: use the publish-core skill" >&2; exit 1;; esac
+case "$(printf %s "$pub" | tr A-Z a-z)" in core|commons) echo "Core and Commons are published from GitHub: use publish-core or commons-entry" >&2; exit 1;; esac
 dh publish . --publication "$pub"
 ```
 
-If `$DATAHUB_PUBLICATION` is `core`, stop and tell the user; do not fall back to another publication silently.
+If `$DATAHUB_PUBLICATION` is `core` or `commons`, stop and tell the user; do not fall back to another publication silently.
 
 `dh publish` reads `name`, `title` and `description` from `datapackage.json` and prints the page URL, `https://datahub.io/<publication>/<name>`.
 

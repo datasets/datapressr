@@ -98,6 +98,9 @@ export function validateDatapackage(dir, { data = true, stats } = {}) {
       );
     }
 
+    // A Commons entry may list the source's own files, which we only link to.
+    if (pkg.commons && /^https?:\/\//.test(resource.path)) continue;
+
     const filePath = join(dir, resource.path);
     if (!existsSync(filePath)) {
       errors.push(`${label} path "${resource.path}" does not exist on disk`);

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -70,6 +71,32 @@ test("--new: the source's own terms pass with a warning when linked in both data
   const r = checkDataset(quoted, { level: "new" });
   assert.ok(!r.errors.some((e) => /licence/.test(e)), r.errors.join("\n"));
   assert.match(r.warnings.join("\n"), /source's own terms/);
+});
+
+test("terms that forbid republishing or changes are an error for new, whatever else is listed", () => {
+  const path = "https://example.org/terms";
+  const readme = `\nTerms: [terms](${path}).\n`;
+  for (const l of [{ name: "CC-BY-NC-ND-4.0" }, { name: "All rights reserved" }, { name: "Example terms", title: "No redistribution without consent" }, { name: "Example terms", title: "Data may not be republished" }, { name: "Example terms", title: "Redistribution is prohibited" }]) {
+    for (const others of [[], [{ name: "CC-BY-4.0" }]]) {
+      const dir = fixture((f) => { f["datapackage.json"].licenses = [...others, { ...l, path }]; f["README.md"] += readme; });
+      assert.match(checkDataset(dir, { level: "new" }).errors.join("\n"), /forbids republishing/, JSON.stringify(l));
+      assert.match(checkDataset(dir).warnings.join("\n"), /forbids republishing/);
+    }
+  }
+  const free = fixture((f) => { f["datapackage.json"].licenses = [{ name: "Example terms", title: "No restrictions on republishing", path }]; f["README.md"] += readme; });
+  assert.ok(!checkDataset(free, { level: "new" }).errors.some((e) => /licence/.test(e)));
+  const eurostat = { name: "Eurostat reuse policy", title: "Reuse allowed, commercial or not, with credit; redistribution allowed", path };
+  const fine = fixture((f) => { f["datapackage.json"].licenses = [eurostat]; f["README.md"] += readme; });
+  assert.ok(!checkDataset(fine, { level: "new" }).errors.some((e) => /licence/.test(e)));
+});
+
+test("the source's terms count as recorded only when the licence section links that exact page", () => {
+  const own = { name: "Example terms", path: "https://example.org/" };
+  const longer = fixture((f) => { f["datapackage.json"].licenses = [own]; f["README.md"] += "\n[file](https://example.org/download/other)\n"; });
+  assert.match(checkDataset(longer, { level: "new" }).errors.join("\n"), /not on the open list/);
+  assert.match(checkDataset(longer).warnings.join("\n"), /terms are not linked/);
+  const elsewhere = fixture((f) => { f["datapackage.json"].licenses = [own]; f["README.md"] = f["README.md"].replace("## Source", "[home](https://example.org/)\n\n## Source"); });
+  assert.match(checkDataset(elsewhere, { level: "new" }).errors.join("\n"), /not on the open list/);
 });
 
 test("--new: a licence off the allowlist is an error; stock accepts a lenient spelling", () => {
@@ -290,4 +317,35 @@ test("a living dataset's chart with a capped time axis is warned about; frozen o
   assert.deepEqual(cappedTimeAxes({ encoding: { x: { scale: { domainMin: 1970, nice: false } } } }), []);
   assert.deepEqual(cappedTimeAxes({ encoding: { x: { scale: { domain: ["1972-01-01", "2027-01-01"] } } } }), ["2027-01-01"]);
   assert.deepEqual(cappedTimeAxes({ encoding: { x: { scale: { domain: [0, 52] } } } }), []);
+});
+
+test("a Plot chart whose x axis is fixed to end at a year is caught too", () => {
+  assert.deepEqual(cappedTimeAxes({ x: { domain: [1990, 2025] }, marks: [] }), [2025]);
+  assert.deepEqual(cappedTimeAxes({ x: { domain: [0, 100] }, marks: [] }), []);
+});
+
+test("the refresh job's commit step: commits new files, survives other changed files, and stops when nothing changed", () => {
+  const yml = readFileSync(join(TEMPLATE, ".github", "workflows", "update.yml"), "utf8");
+  const script = yml.split("        run: |\n").pop().replace(/^ {10}/gm, "");
+  const root = mkdtempSync(join(tmpdir(), "refresh-step-"));
+  const [origin, work, bin] = ["origin.git", "work", "bin"].map((d) => join(root, d));
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
+  const run = (cmd, args, cwd = work) => execFileSync(cmd, args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  for (const d of [origin, work, bin]) mkdirSync(d);
+  writeFileSync(join(bin, "gh"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  run("git", ["init", "-q", "--bare", "-b", "main"], origin);
+  run("git", ["init", "-q", "-b", "main"]);
+  mkdirSync(join(work, "data")); mkdirSync(join(work, "archive"));
+  for (const [f, t] of [["data/a.csv", "1\n"], ["README.md", "x\n"], ["datapackage.json", "{}\n"], [".gitignore", "archive/\n"], ["archive/raw.csv", "1\n"]]) writeFileSync(join(work, f), t);
+  run("git", ["add", "-A"]);
+  run("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "start"]);
+  run("git", ["remote", "add", "origin", origin]);
+  run("git", ["push", "-qu", "origin", "main"]);
+
+  assert.match(run("bash", ["-c", script]), /Data unchanged/);
+  writeFileSync(join(work, "data/new.csv"), "2\n");
+  writeFileSync(join(work, "README.md"), "changed by the build\n");
+  run("bash", ["-c", script]);
+  assert.match(run("git", ["ls-tree", "-r", "--name-only", "main"], origin), /data\/new\.csv/);
+  rmSync(root, { recursive: true });
 });
