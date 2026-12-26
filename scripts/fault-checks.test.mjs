@@ -75,15 +75,6 @@ test("lost-zeros: a count column where nothing ends in 0", () => {
   assert.deepEqual(ids({ pkg: { ...PKG, resources: [{ name: "c", path: "data/widgets.csv" }] }, rows: codes }), []);
 });
 
-test("zeros-for-missing: exact zeros in a measure that never comes near zero", () => {
-  const pkg = { ...PKG, resources: [{ name: "idx", path: "data/widgets.csv" }] };
-  const rows = ["year,town,index", ...Array.from({ length: 40 }, (_, i) => `${2000 + i},A,${i < 6 ? 0 : 90 + i}`)];
-  assert.deepEqual(ids({ pkg, rows }), ["zeros-for-missing"]);
-  // Small real values next to zeros: zero is a real figure.
-  const real = ["year,town,index", ...Array.from({ length: 40 }, (_, i) => `${2000 + i},A,${i < 6 ? 0 : i - 5}`)];
-  assert.deepEqual(ids({ pkg, rows: real }), []);
-});
-
 test("not-a-table: no header, or rows that do not line up", () => {
   assert.deepEqual(ids({ rows: Array.from({ length: 20 }, (_, i) => `1,2,${i},4`) }), ["not-a-table"]);
   // A wide table with years across the top is a table.
@@ -132,5 +123,5 @@ test("links: collected from README and metadata; only a clear 'gone' counts as d
 });
 
 test("every check has a test above", () => {
-  assert.equal(Object.keys(CHECKS).length, 9);
+  assert.equal(Object.keys(CHECKS).length, 8);
 });

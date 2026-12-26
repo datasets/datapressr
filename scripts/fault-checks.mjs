@@ -11,7 +11,9 @@
  * Tried and dropped, because they fired mostly where the checker found no fault:
  * dates and years typed into charts, exact figures in descriptions, a
  * public-domain label against the README or a publisher's known terms, repeated
- * column descriptions, odd values in a year column.
+ * column descriptions, odd values in a year column. Also dropped after running
+ * over every Core repo: exact zeros in a measure that never comes near zero
+ * (ten repos flagged; six held real zeros, such as a tax rate of 0).
  * A check is kept only if, on that night's datasets, it caught known faults and
  * raised few false alarms on datasets found clean; the counts are in the report.
  * Everything is offline except `--links`, which opens each link once.
@@ -157,29 +159,6 @@ export function lostZeros({ tables }) {
   return out;
 }
 
-/** A measure where every real value is well away from zero, yet some cells are exactly 0: missing written as 0. */
-export function zerosForMissing({ tables }) {
-  const out = [];
-  for (const t of tables) {
-    if (t.rows.length < 30) continue;
-    t.header.forEach((h, i) => {
-      if (/(^|_|\b)(id|code|flag|rank|year|month|day|lat|lon|count|number|n|change|diff|growth|net|balance)(_|\b|$)/i.test(h)) return;
-      const v = t.rows.map((r) => r[i] ?? "").filter(isNum).map(Number);
-      if (v.length < 30 || v.length < t.rows.length * 0.5) return;
-      const zeros = v.filter((x) => x === 0).length;
-      if (!zeros || zeros > v.length * 0.4) return;
-      const rest = v.filter((x) => x !== 0);
-      if (rest.some((x) => x < 0)) return;
-      const min = Math.min(...rest);
-      const sorted = [...rest].sort((a, b) => a - b);
-      const median = sorted[Math.floor(sorted.length / 2)];
-      // Real values never come near zero: the smallest is at least 5 and at least a fifth of the median.
-      if (min >= 5 && min >= median / 5) out.push(`${t.path}: column ${h} has ${zeros} cells of exactly 0 where every other value is ${min} or more: if these mean "no figure", leave them empty`);
-    });
-  }
-  return out;
-}
-
 /** The first line is data, not column names; or the file is not a table. */
 export function notATable({ tables }) {
   const out = [];
@@ -290,7 +269,6 @@ export const CHECKS = {
   "footnote-marks": footnoteMarks,
   "empty-rows": emptyRows,
   "lost-zeros": lostZeros,
-  "zeros-for-missing": zerosForMissing,
   "not-a-table": notATable,
   "second-datapackage": secondDatapackage,
   "readme-row-counts": readmeRowCounts,
