@@ -29,6 +29,8 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Stop with an error when an expected column, country or unit is missing, or a code you don't know appears.
 - Stop when the headline number is out of any plausible range (a share outside 0 to 100, a country total ten times last year's). The gate checks shape, not scale: a source that switches from percent to a fraction passes it.
 - Turn the source's status codes (estimated, suppressed, unreliable) into a column in plain words, and keep a suppressed value empty, never 0.
+- A value that cannot be true (a retirement age of 0): leave it empty, and list it under Caveats. One that is only surprising: keep it, and say so.
+- A sudden jump that looks like a change of method: say where under Caveats, and that the source doesn't explain it, if it doesn't. Don't build a finding on it.
 - If the source's unit is ambiguous (gallons, tons, dollars of which year), find out which, and say on the page how you know.
 - Leave out a year or month that isn't finished, and say so under Caveats. Decide by a rule in the script (every main place has a figure), not by a year typed in.
 - Same input, same output: sort the rows, write no run dates into `data/`.
@@ -51,7 +53,7 @@ When the job commits new data it opens one issue: the numbers quoted on the page
 
 | Source | What works |
 |---|---|
-| OECD (sdmx.oecd.org) | `curl`, not `fetch`; wait 15 s between requests; retry 429 and 500 up to 8 times |
+| OECD (sdmx.oecd.org) | `curl`, not `fetch`; wait 15 s between requests; retry 429 and 500 up to 8 times. www.oecd.org refuses scripts, its terms page included |
 | Eurostat | plain requests to its API. Terms: free reuse with credit under its own copyright notice, with exceptions for some non-EU countries: read them |
 | Statistics Canada | its data service (`www150.statcan.gc.ca/t1/wds/rest/getFullTableDownloadCSV/<table>/en` returns a zip address); table pages refuse scripts. Its own open licence asks for a set notice in the README |
 | World Bank, ABS, data.gov.sg, IMF APIs | plain requests |

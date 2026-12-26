@@ -181,7 +181,11 @@ async function main() {
   }
   const shots = await shootAll(jobs);
   console.log(`Open each of these and look at it:\n${shots.join("\n")}`);
-  if (mode === "live") console.log(`Then read the README on the page to the end (live-whole-page.png, or https://datahub.io/${slug}).`);
+  if (mode === "live") {
+    const r = await fetch(`https://datahub.io/${slug}/_r/-/README.md`, { headers: { "user-agent": "DataHub (datahub.io)" } }).catch(() => null);
+    if (r?.ok) writeFileSync(join(out, "live-README.md"), await r.text());
+    console.log(r?.ok ? `Then read ${join(out, "live-README.md")} to the end: it is what the page shows. live-whole-page.png is for the layout only.` : `Then read the README at https://datahub.io/${slug} to the end.`);
+  }
 }
 
 const isEntryPoint = (() => { try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; } })();

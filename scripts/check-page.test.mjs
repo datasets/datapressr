@@ -31,6 +31,7 @@ function check(mutate = () => {}, readme = README) {
   writeFileSync(join(dir, "datapackage.json"), JSON.stringify(pkg));
   mkdirSync(join(dir, "data"));
   writeFileSync(join(dir, "data/world.csv"), "year,warheads\n1986,70374\n2026,12187\n");
+  writeFileSync(join(dir, "data/age.csv"), "country,men\nChile,69\nLuxembourg,60\n");
   writeFileSync(join(dir, "README.md"), readme);
   return checkPage(dir);
 }
@@ -77,6 +78,12 @@ test("the preview escapes text and carries each view's CSV", () => {
   assert.ok(!html.includes("</script><b>x"));
   assert.match(html, /1986,70374/);
   assert.deepEqual(ignoredSettings(PKG.views[0].spec), []);
+});
+
+test("a dot ranking with names down the side needs its unit on x, not on y", () => {
+  const ranking = (label) => (p) => { p.resources[0].path = "data/age.csv"; p.views[0].spec = { x: { label }, y: { label: null }, marks: [{ type: "dot", x: "men", y: "country", fill: "#111827" }] }; };
+  assert.deepEqual(check(ranking("Age, 2024")).errors, []);
+  assert.match(check(ranking(null)).errors.join("\n"), /the x axis has no label/);
 });
 
 test("odd but valid input does not crash the checker", () => {

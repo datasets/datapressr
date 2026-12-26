@@ -63,7 +63,9 @@ function checkView(v, i, error, warn, rangeOf) {
     const marks = spec.marks ?? [];
     for (const s of ignoredSettings(spec)) error(`${at}: DataHub ignores ${s}`);
     const categorical = marks.find((m) => /^bar[XY]$/.test(m.type));
-    const measure = categorical?.type === "barX" ? "x" : "y";
+    const plain = marks.find((m) => /^(line|dot)$/.test(m.type) && !m.staticData && typeof m.x === "string" && typeof m.y === "string");
+    const sideways = categorical ? categorical.type === "barX" : Boolean(plain && !rangeOf(v, plain.y) && rangeOf(v, plain.x));   // names down the side
+    const measure = sideways ? "x" : "y";
     if (!spec[measure]?.label) error(`${at}: the ${measure} axis has no label with its unit`);
     const bars = marks.filter((m) => /^bar[XY]$/.test(m.type) && !m.filter && !m.staticData && typeof m[measure] === "string");
     if (new Set(bars.map((m) => m[measure])).size > 1) error(`${at}: two sets of bars on top of each other read as stacked, so then and now look like a sum; draw bars for now and dots for then`);

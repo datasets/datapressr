@@ -59,13 +59,25 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 
 **Then and now:** add `{ "type": "dot", "x": "stockpile_2016", "y": "country", "fill": "#8b929d", "r": 5 }` to the ranking above, and say in the axis label what each is: "Warheads: bar 2026, dot 2016" (45 characters at most, or a phone cuts it off). A white dot (`#ffffff`) shows best where dots fall inside the bars, a grey one where they fall outside; if a dot has its own label, put it on the side away from the bar's end. Two overlaid bars read as stacked, so don't use them.
 
+**A ranking in a narrow range, or of two groups** (ages 60 to 70, men and women): dots, since bars from 0 hide the difference. A grey line joins each pair, and the axis label is the key.
+
+```json
+"x": { "label": "Age, 2024 (men black, women grey)", "tickFormat": "d" },
+"y": { "label": null, "grid": false },
+"marks": [
+  { "type": "ruleY", "y": "country", "x1": "men", "x2": "women", "stroke": "#d1d5db", "tip": false },
+  { "type": "dot", "x": "women", "y": "country", "fill": "#8b929d", "r": 5 },
+  { "type": "dot", "x": "men", "y": "country", "fill": "#111827", "r": 5, "sort": { "y": "-x" } }
+]
+```
+
 ## Settings that work
 
 | Where | Settings |
 |---|---|
 | `spec` | `height` (380 to 420 for a line; about 24 per bar plus 60), `marginLeft` (room for long names: about 7 per letter), `filter`, `dateFields`, `computed` |
 | `x`, `y` | `label`, `tickFormat`, `type` (`"log"`), `domain`; `y.grid: false` for horizontal bars |
-| marks | `line` `areaY` `barX` `barY` `dot` `ruleX` `ruleY` `rectY` `band` `text`, with `x` `y` `stroke` `fill` `fillOpacity` `strokeDasharray` `sort` `filter` `tip` `staticData` |
+| marks | `line` `areaY` `barX` `barY` `dot` `ruleX` `ruleY` `rectY` `band` `text`, with `x` `y` `x1` `x2` `y1` `y2` `r` `stroke` `fill` `fillOpacity` `strokeDasharray` `sort` `filter` `tip` `staticData` |
 | `text` marks | `x` `y` `text` `fontSize` `textAnchor` `dx` `dy` `stroke` (the label's colour) |
 
 - **Dates** (`YYYY-MM-DD`): list the column in `dateFields`, or the axis treats each date as a word. In `staticData` such dates are read as dates already.
