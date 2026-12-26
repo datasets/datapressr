@@ -64,7 +64,7 @@ Read [references/charts.md](references/charts.md): two specs to adapt, what Data
 
 ```sh
 node <this skill's directory>/scripts/check-page.mjs <dataset dir> --links   # links to the new repo itself fail until it is public
-node <this skill's directory>/scripts/look.mjs preview <dataset dir>
+node <this skill's directory>/scripts/look.mjs preview <dataset dir> --out <your scratch folder>
 ```
 
 Fix every error. Fix every warning too, or be able to say why it is right (a "link not confirmed" for a source page that refuses scripts is fine if a person can open it). Then **open every picture `look.mjs` lists, desktop and phone**, and answer for each chart: Is something drawn? **Cover the description: do the title, axes and labels alone give the right answer?** Can I read every label, and does any touch a line, a bar, another label or the edge? Do the axes say what is counted, in what unit?

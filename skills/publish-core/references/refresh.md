@@ -34,7 +34,8 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Counts from a search (papers, posts, records matching a word): write the exact search in the README, and test that it finds the same share of things in every year. Tags are often added late, so recent years look low; search words change meaning. Don't claim a rise or fall that could be that.
 - If the source's unit is ambiguous (gallons, tons, dollars of which year), find out which, and say on the page how you know.
 - Stop when a sizeable figure becomes 0 or halves from one period to the next, new periods included, unless it has really done so before.
-- Leave out a year or month that isn't finished, and say so under Caveats, with where it stands if it already beats the last full one. Decide by a rule in the script (every main place has a figure), not by a year typed in.
+- Leave out a year or month that isn't finished, and say so under Caveats, with where it stands if it already beats the last full one. Decide by a rule in the script, not by a year typed in: for example, the year counts once all ten of last year's biggest places have a figure.
+- A value the source withholds keeps its row: empty, with the reason in a status column.
 - Same input, same output: sort the rows, write no run dates into `data/`.
 - Require only the data file. If a licence or notes page can't be fetched, keep the archived copy.
 
@@ -56,7 +57,7 @@ When the job commits new data it opens one issue: the numbers quoted on the page
 | Source | What works |
 |---|---|
 | OECD (sdmx.oecd.org) | `curl`, not `fetch`; wait 15 s between requests; retry 429 and 500 up to 8 times. www.oecd.org refuses scripts, its terms page included |
-| Eurostat | plain requests to its API. Terms: free reuse with credit under its own copyright notice, with exceptions for some non-EU countries: read them |
+| Eurostat | plain requests to its API: `https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/<table>/?format=TSV` (or `SDMX-CSV`). Flags follow the number (`p` provisional, `e` estimated, `b` break); `:` is missing. Greece is `EL`, the UK `UK`. Terms: free reuse with credit under its own copyright notice, with exceptions for some non-EU countries: read them |
 | Statistics Canada | its data service (`www150.statcan.gc.ca/t1/wds/rest/getFullTableDownloadCSV/<table>/en` returns a zip address); table pages refuse scripts. Its own open licence asks for a set notice in the README |
 | World Bank, ABS, data.gov.sg, IMF APIs | plain requests |
 | BLS | `api.bls.gov` only (small daily limit); www.bls.gov and download.bls.gov refuse scripts |
