@@ -28,6 +28,7 @@ Follow step 1 of the `archive` skill. Then:
 |---|---|
 | Open licence stated by the source, up to about 10 MB | a tidy copy of the whole dataset |
 | No formal licence, but the publisher says in writing, in public, that the data may be reused (its terms page, a maintainer's post) | the same. `licenses`: a short name such as "Reuse allowed by its makers" and the link; quote the sentence under Getting the data |
+| Open for one part, not another (labels open, photos not) | only the open part. `licenses`: that part's licence, with a `title` that says what it covers; one bold line in the README about the rest |
 | Open licence, larger | a useful extract or headline table under 5 MB, with links to the full files |
 | Not open, or none stated | nothing: screenshot and links only, `licenses` says what you found ("No licence stated" with the page), and no chart |
 
@@ -39,7 +40,7 @@ Follow step 1 of the `archive` skill. Then:
 
 **A licence on the collection, not on the file?** A repository's licence may not cover data someone else made. Record the repository's licence, and say under Getting the data who made the file and what terms they gave, if any.
 
-**Where this and `archive`, `structure`, `init` or `dataset-page` differ, this wins for a Commons entry:** no raw copy, no `build.ts`, the title and README below.
+**Where this and `archive`, `structure`, `init` or `dataset-page` differ, this wins for a Commons entry:** no raw copy in the repo (keep it outside until the check in section 5 has passed: the checker needs it), no `build.ts`, the title and README below.
 
 Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build script at `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file, unless the whole dataset is that table.
 
@@ -51,7 +52,7 @@ Our own picture of the page where the data lives (the download or data page, not
 npx -y playwright@1 screenshot --channel=chrome --user-agent="DataHub (datahub.io)" --viewport-size=1280,800 --wait-for-timeout=4000 "<page URL>" <name>/screenshot.png
 ```
 
-Open it and look. It must show the data or its chart, not a menu: if the first 800 pixels don't, take it taller and crop lower (`--cropOffset <pixels from the top> <from the left>`). A cookie banner over it: don't click Accept. Use a page without one, or crop the banner off: take the picture taller (`--viewport-size=1280,1100`), then keep the top 800 pixels with `sips -c 800 1280 --cropOffset 1 1 <name>/screenshot.png` (Mac) or `convert <name>/screenshot.png -crop 1280x800+0+0 <name>/screenshot.png`. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
+Open it and look. It must show the data or its chart, not a menu (for photos or art that belong to other people, the source's explorer or statistics page): if the first 800 pixels don't, take it taller and crop lower (`--cropOffset <pixels from the top> <from the left>`). A cookie banner over it: don't click Accept. Use a page without one, or crop the banner off: take the picture taller (`--viewport-size=1280,1100`), then keep the top 800 pixels with `sips -c 800 1280 --cropOffset 1 0 <name>/screenshot.png` (Mac; a second number above 0 leaves a black line down the right edge) or `convert <name>/screenshot.png -crop 1280x800+0+0 <name>/screenshot.png`. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
 
 ## 3. Write `datapackage.json`
 
@@ -61,7 +62,7 @@ Look at `sms-spam-collection/datapackage.json` in the repo and follow its shape:
 - `description`: two or three sentences, up to 300 characters: what makes it interesting, with a number, then what it is. If we host only counts or an extract, end with that, because the page has a large Download button: "Counts are here; the full list is at SecLists."
 - `homepage`, `image` (`"screenshot.png"`), `licenses`, `sources` (who makes it, linked), `keywords` (five or more, ending with "commons").
 - `commons`: `type` (`dataset` or `catalogue`), `access` (`["download"]`, `"api"`, `"web"`), `status` (`"curated"`), `core` (`null`, or our Core dataset on the same thing), `checked` (today), `screenshot`, and for hosted data `cached: { "date", "source", "path" }` (with several files, `path` is the one the chart draws).
-- `resources`: the hosted files first. With nothing hosted, the source's real files; one labelled access page only when there is no single file.
+- `resources`: the hosted files, nothing else; the source's own files are linked in the README. With nothing hosted, the source's real files; one labelled access page only when there is no single file.
 - `views`: one chart for hosted data.
 
 ## 4. Write `README.md`
@@ -92,7 +93,7 @@ Someone who did not make the entry checks it before it goes public, with the bri
 git add <name> && git status --short        # only your folder
 git commit -m "Add <name>" && git pull --rebase && git push
 ./publish.sh --dry-run <name>                # refuses if the page already exists
-./publish.sh <name>
+./publish.sh <name>                          # the page can be a 404 for a minute after this
 node <dataset-page skill>/scripts/look.mjs live commons/<name>
 ```
 

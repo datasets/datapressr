@@ -28,7 +28,7 @@ The step between "worth pursuing" and "worth cleaning." Once this is done, the r
 
    Every request says who we are and never names a person: `User-Agent: DataHub (datahub.io)`.
 
-2. **Check scale before downloading anything.** Same rule as `structure`: comfortably fits in memory in a single Node process, well under ~1GB. If the source is bigger, say so now rather than after downloading it — this workflow assumes small data.
+2. **Check scale before downloading anything.** Same rule as `structure`: comfortably fits in memory in a single Node process, well under ~1GB. If the source is bigger, say so now rather than after downloading it — this workflow assumes small data. What counts is the file you need, not the whole source: one file can be read out of a big zip without unpacking the rest (`unzip -p big.zip path/in/zip.json`). Give sizes in MB of a million bytes, whatever the source's page says.
 
 3. **If the dataset directory doesn't exist yet**, scaffold it first — `/init <name>` (creates `datapackage.json` with `status: "stub"`, `data/`, `AGENTS.md`, `scripts/validate-datapackage.mjs`).
 
