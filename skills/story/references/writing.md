@@ -4,7 +4,7 @@ Packaged with the `story` skill. Use it in step 4, after the outline and charts 
 
 **Wording and order only.** These rules never add a claim or drop a caveat. A new comparison, ratio, yardstick or "what to watch next" that is not in the approved outline is an outline change (step 2), not a wording change. Moving a beat to a different place from the outline is also an outline change: note it for the reviewer. Every caveat and attribution in the outline must still be traceable to a sentence. The voice guide and the claim checks in `editorial-review.md` still apply; if a rule here conflicts with a claim check, the claim check wins and you shorten something else.
 
-The examples are invented (a fictional city's bicycle counters), not real figures. In each, the After states nothing the Before doesn't support.
+The examples are invented (a fictional city's bicycle counters), not real figures. In each, the After states nothing the Before doesn't support (except the dataset description in rule 17 and rule 18, where the After supplies what the Before left out).
 
 ## 1. Open on what changed, in plain words
 
@@ -82,9 +82,9 @@ Keep every caveat the outline requires. Say each one once, in the reader's terms
 
 ## 8. Give the headline number a yardstick, from numbers already in the story
 
-When a number is the point, set it against something the reader can picture: another number already in the story or outline, a ratio of two such numbers, or an attributed source. A metaphor may label a real mechanism ("works like a savings account") but may not replace the number or imply a cause the data doesn't show. A yardstick the outline doesn't contain is an outline change.
+When a number is the point, set it against something the reader can picture: another number already in the story or outline, a ratio of two such numbers, or an attributed source. Choose a comparison the reader already knows and measured the same way: a headline that set betting against "movies, music, and museums together" made a big number mean something, but it put amounts staked (most of it paid back) beside spending, which is not like for like (rule 12). Let the comparison carry the weight and leave out hype words ("whopping"); our register is The Economist or the FT, not clickbait. A metaphor may label a real mechanism ("works like a savings account") but may not replace the number or imply a cause the data doesn't show. A yardstick the outline doesn't contain is an outline change.
 
-**Check:** Does the headline number have a comparison next to it? Is every comparison computed only from numbers already in the story, or attributed?
+**Check:** Does the headline number have a comparison next to it? Is it something the reader already knows, measured the same way? Is every comparison computed only from numbers already in the story, or attributed? Is there a hype word doing the comparison's job?
 
 > **Before.** Weekday morning trips rose by 22,330 between 2015 and 2025.
 
@@ -145,11 +145,11 @@ A reader hears "250,000", not "249,740". In prose and in chart labels, round to 
 
 > **After.** Night trips had already fallen from about 41,000 to 23,000 by 2020; the later fall, to 19,000, was about a quarter the size.
 
-## 16. Hook the reader with a question title, and give a reason to care in the opening
+## 16. Raise the question in the title and leave the answer for the story; give a reason to care in the opening
 
-Readers scan the title, the headings and the charts, and the title carries most of the verdict. The post title (only the title: section headings stay claims, rule 4) may be the question the story answers, framed big and plain rather than as the research question: "Has the AI boom widened America's current-account deficit?". A title that states a flat or negative finding ("AI hasn't changed which industries drive growth") reads as "who cares?". Chart 1 shows the answer to the title's question. The opening summary still starts with what changed (rule 1) and stays within 80 words, but alongside or right after that first sentence it says why the reader should care: what they might have expected, or a concrete comparison they can picture ("Milan now needs as much cooling as Crete did in the 1980s"), so the finding lands as news. Source: owner blind-pair review, Factory `raw/writing-feedback.md`, 2026-11-29.
+Readers scan the title, the headings and the charts, and the title carries most of the verdict. The post title (only the title: section headings stay claims, rule 4) raises the question the story answers and does not give the answer away, so the reader has to read on to get it: "Have tariffs brought a boom in American drug making?" (the owner: "I want to read it. I want to find out the answer"). Frame it big and plain rather than as the research question, and keep it short: of two titles, the shorter question wins. Where the title is a statement, it is a claim that leaves the why for the story, never a topic label. A title that states a flat or negative finding ("AI hasn't changed which industries drive growth") reads as "who cares?". Chart 1 shows the answer to the title's question. The opening summary still starts with what changed (rule 1) and stays within 80 words, but alongside or right after that first sentence it says why the reader should care: what they might have expected, or a concrete comparison they can picture ("Milan now needs as much cooling as Crete did in the 1980s"), so the finding lands as news. Source: owner blind-pair review, Factory `raw/writing-feedback.md`, 2026-11-29 and 2026-12-11.
 
-**Check:** Would a friend open this from the title alone? Does the opening summary say why the finding matters or surprises? Is the comparison something the reader can picture (a place, a person, a familiar year)?
+**Check:** Would a friend open this from the title alone? Does the title leave the answer for the story? Could it be shorter? Does the opening summary say why the finding matters or surprises? Is the comparison something the reader can picture (a place, a person, a familiar year)?
 
 > **Before.** Title: Weekday morning bike trips rose 118.4% between 2015 and 2025 at 64 counter sites
 > Opening: Weekday morning trips before 9 am rose from 18,950 in 2015 to 41,280 in 2025, while weekend trips rose 12.7%.
@@ -159,13 +159,27 @@ Readers scan the title, the headings and the charts, and the title carries most 
 
 ## 17. Cut detail the reader doesn't need to follow the point
 
-Base periods, exact date spans, sample sizes and averaging rules ("against the 1981–2010 average", "every day from 1 January to 24 September", "the average of 45 cities") move from titles, headings and the opening to chart subtitles and "How this was made", unless the claim's meaning needs them there. Say what a person would say, keeping the window: "so far this year", "in big US cities". Rule 14 still holds: the plain phrase must keep the measure's meaning, so "below the 1981–2010 average" does not become "lowest in 50 years".
+Base periods, exact date spans, sample sizes and averaging rules ("against the 1981–2010 average", "every day from 1 January to 24 September", "the average of 45 cities") move from titles, headings and the opening to chart subtitles and "How this was made", unless the claim's meaning needs them there. Say what a person would say, keeping the window: "so far this year", "in big US cities". Rule 14 still holds: the plain phrase must keep the measure's meaning, so "below the 1981–2010 average" does not become "lowest in 50 years". The same goes for a dataset's description and the opening lines of its README: say what the data is and the striking fact. Source table and line numbers, release dates and coverage edge cases (which series starts earlier, which years a line is missing) go in the method section. Source: owner feedback, Factory `raw/writing-feedback.md`, 2026-11-29 and 2026-12-05.
 
-**Check:** Does any title, heading or opening sentence carry a base period, date span or sample definition that the claim doesn't need there? Does the plainer phrase keep the window and the measure?
+**Check:** Does any title, heading or opening sentence carry a base period, date span or sample definition that the claim doesn't need there? Does the plainer phrase keep the window and the measure? Does a description or lede carry a table or line number, a release date or a coverage exception?
 
 > **Before.** Weekday morning trips across all 64 counters, measured every weekday from 6 January to 19 December, were the highest since counting began in 2015.
 
 > **After.** Weekday morning trips so far this year are the highest since counting began in 2015. (The counters and the exact dates go in the chart subtitle and "How this was made".)
+
+> **Before (dataset description).** Hourly totals as in network table v3.2, lines 1 to 64. Sites 12 and 40 start in 2017; the table itself starts in 2015. Release of 3 March.
+
+> **After.** Hourly bicycle counts from the city's 64 roadside counters since 2015. Weekday morning trips have more than doubled in ten years. (Table and line numbers, the release date and the two late-starting sites go in the method section.)
+
+## 18. In asks and summary tables, say the thing in plain words, never a label coined in the document
+
+This rule covers everything the owner reads, not only stories: asks, summary tables, reports, replies. A label the document made up ("gate A", "Part A", "option (b)") means nothing to someone who has not read the section that defines it, and the ask or the summary table is often all they read. Say what the thing is instead. Each ask must make sense read on its own: what you want decided, in words a person outside the document would use. Source: owner feedback, Factory `raw/writing-feedback.md`, 2026-12-06 ("You say approve gate A. I don't know what that is.").
+
+**Check:** Read each ask and each summary-table cell alone, without the rest of the document. Does any of them use a letter, number or name coined in the document? Would the owner know what they are approving?
+
+> **Before.** Approve Part A. For the counters, go with option (b).
+
+> **After.** Approve publishing the weekday-morning story this week. Replace the six oldest counters this year rather than waiting for the full refit.
 
 ## Before handing off
 
@@ -179,6 +193,7 @@ Run these on the finished prose, together with the claim checks in `editorial-re
 6. The last reader-facing paragraph answers the title's question and adds no new claim.
 7. Every outline caveat and attribution is traceable to a sentence; every prose number is on a chart or on the exempt list, rounded the same way as the chart label.
 8. Every plain-words phrase for a measure keeps its threshold, category, denominator and window (rule 14).
-9. Every sentence of background or yardstick traces to the package data or an opened, linked source (rule 12); the method section is about 150 words or fewer.
+9. Every sentence of background or yardstick traces to the package data or an opened, linked source (rule 12); the headline number's comparison is familiar and like for like, with no hype word (rule 8); the method section is about 150 words or fewer.
 10. Reader-facing numbers, in prose and chart labels, are rounded the way a person says them (except where extra precision keeps the claim true or a claim check requires it), with exact values in the data and method; no sentence talks about the argument instead of stating it (rule 15).
-11. The title would make a friend open it (a question is fine); the opening summary says why the finding matters or surprises; titles, headings and the opening carry no base period, date span or sample definition unless the claim needs it (rules 16 and 17).
+11. The title raises the question and leaves the answer for the story, is short, and would make a friend open it; the opening summary says why the finding matters or surprises; titles, headings and the opening carry no base period, date span or sample definition unless the claim needs it, and a description or lede carries no table or line number, release date or coverage exception (rules 16 and 17).
+12. No ask or summary-table cell uses a label coined in the document; each ask makes sense read on its own (rule 18).
