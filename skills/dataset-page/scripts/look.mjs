@@ -136,11 +136,10 @@ async function shoot(url, png, { width, height, full, wait = 4000 }) {
   throw new Error(`screenshot of ${url} failed. Install Chrome, or run: npx playwright install chromium\n${String(last.stderr ?? last.message).slice(0, 400)}`);
 }
 
-/** Two browsers at a time: quick, and easy on a laptop. */
+/** One browser at a time: each needs a few hundred MB of memory. */
 async function shootAll(jobs) {
-  const queue = [...jobs.entries()], done = [];
-  const worker = async () => { for (let j; (j = queue.shift()); ) done[j[0]] = await shoot(...j[1]); };
-  await Promise.all([worker(), worker()]);
+  const done = [];
+  for (const job of jobs) done.push(await shoot(...job));
   return done;
 }
 
