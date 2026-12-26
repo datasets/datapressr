@@ -4,7 +4,7 @@
 
 ## Set it up
 
-1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Give it an `--offline` flag that builds from the file already in `archive/`, so the next refresh can be rehearsed. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`, and add `npm ci` before the build in `update.yml`. For a zip, call `unzip -p`, which GitHub's machines have.
+1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Give it an `--offline` flag that builds from the file already in `archive/`, so the next refresh can be rehearsed. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. If the download is large (over about 20 MB) and little of it is used, archive only the rows the build reads, word for word, and stream the rest. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`, and add `npm ci` before the build in `update.yml`. For a zip, call `unzip -p`, which GitHub's machines have.
 2. **Copy in** `update.yml` and `keepalive.yml` from this skill's `template/workflows/` to `.github/workflows/`. (GitHub turns scheduled jobs off after 60 quiet days; the keepalive prevents that.)
 3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run every month, so late corrections come through too. If old figures shift slightly all the time (counts from a search, a register), run it quarterly: every change opens an issue for a person. Keep to any hours and request limits in the terms, and raise `timeout-minutes` in `update.yml` (20) if the fetch is long.
 4. **Declare it** in `datapackage.json`:
@@ -18,7 +18,7 @@
    ```
 
    `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file: `"gate": { "dateField": "year", "resources": { "data/by-state.csv": { "minRows": 150, "key": ["year", "state"] }, "data/total.csv": { "minRows": 50, "key": ["year"] } } }`. `maxKeyLoss` is the share of old keys that may vanish; without it the limit is 5%. A small file whose members change (a top five, a latest-year ranking) needs `"maxKeyLoss": 1`, or the first refresh with new figures blocks itself.
-5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
+5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. If the data is yearly and the job monthly, say both: "Updated yearly, in late September; a scheduled job checks monthly". Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
 6. **Charts:** no fixed end on the time axis, and titles that stay true for a while ("down by more than four-fifths since 1986"). Labels, titles and text that name the latest year or value are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
 
 A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }` (the day we copied it; if the data itself is older, the description and Upkeep give that date), says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look.
@@ -35,7 +35,8 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - If the source's unit is ambiguous (gallons, tons, dollars of which year), find out which, and say on the page how you know.
 - Stop when a sizeable figure becomes 0 or halves from one period to the next, new periods included, unless it has really done so before.
 - Leave out a year or month that isn't finished, and say so under Caveats, with where it stands if it already beats the last full one. Decide by a rule in the script, not by a year typed in: for example, the year counts once all ten of last year's biggest places have a figure.
-- A value the source withholds keeps its row: empty, with the reason in a status column.
+- A value the source withholds keeps its row: empty, with the reason in a status column. If most rows are blank (names given to fewer than five babies), drop them and say so.
+- Percentages: find out what they are a share of, by recomputing one, and say it. Entries that are not real ("Baby", "Unknown", "Not named") stay out of rankings.
 - Same input, same output: sort the rows, write no run dates into `data/`.
 - Require only the data file. If a licence or notes page can't be fetched, keep the archived copy.
 

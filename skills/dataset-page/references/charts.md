@@ -80,6 +80,8 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 | marks | `line` `areaY` `barX` `barY` `dot` `ruleX` `ruleY` `rectY` `band` `text`, with `x` `y` `x1` `x2` `y1` `y2` `r` `stroke` `fill` `fillOpacity` `strokeDasharray` `sort` `filter` `tip` `staticData` |
 | `text` marks | `x` `y` `text` `fontSize` `textAnchor` `dx` `dy` `stroke` (the label's colour) |
 
+- **`filter`** is `{ "field": "sex", "eq": "male" }`, or `gte`, `lte` or `"notNull": true` in place of `eq`; a list of them means all must hold. Any other form is ignored, and every row is drawn.
+- **Same group, same colour** in every chart on the page.
 - **Dates** (`YYYY-MM-DD`): list the column in `dateFields`, or the axis treats each date as a word. In `staticData` such dates are read as dates already.
 - **Dates before year 1**, or in another calendar: the `date` type can't hold them. Use a text date, a whole-number `year` for the axis, and say under Data how BCE years are counted.
 - **Events along a time line:** the first and last dots are cut in half at the edge; a grey `staticData` baseline a little wider than the data makes room.

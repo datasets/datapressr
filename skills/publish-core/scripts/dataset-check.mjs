@@ -279,7 +279,7 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
     if (/^# /m.test(body)) rule(isNew, "README.md has an H1: DataHub already shows the title, so start with text or `##`");
     if (!/^##\s+What stands out\b/im.test(body)) rule(isNew, "README.md has no `## What stands out` section (one striking fact, with its number)");
     if (!/^##\s+Source and licen[cs]e\b/im.test(body)) rule(isNew, "README.md has no `## Source and licence` section");
-    if (isNew && !/frozen snapshot|updated\s+(daily|weekly|monthly|quarterly|annually|every)/i.test(body)) {
+    if (isNew && !/frozen snapshot|(?:updated|checked|checks)\s+(daily|weekly|monthly|quarterly|yearly|annually|every)/i.test(body)) {
       errors.push("README.md doesn't say how the data is kept: \"frozen snapshot\" or \"updated <cadence>\" (standard rule 9)");
     }
   }

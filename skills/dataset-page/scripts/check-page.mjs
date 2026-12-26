@@ -88,6 +88,9 @@ function checkView(v, i, error, warn, rangeOf, valuesOf) {
       if (numeric && numeric < names.length) error(`${at}: some bar names are numbers and some are words, so DataHub drops bars; write them all as words ("4 characters")`);
     }
     if (categorical && !categorical.sort && !spec[measure === "x" ? "y" : "x"]?.domain) warn(`${at}: bars have no \`sort\` and no \`domain\`, so categories come out in alphabetical order (fine for years)`);
+    for (const f of [spec, ...marks].flatMap((o) => [].concat(o.filter ?? []))) {
+      if (typeof f !== "object" || !f.field || !["eq", "gte", "lte", "notNull"].some((k) => k in f)) error(`${at}: DataHub ignores the filter ${JSON.stringify(f)} and draws every row; write {"field": "sex", "eq": "male"} (or gte, lte, notNull)`);
+    }
     for (const m of marks) {
       if (m.type === "text" && m.filter) error(`${at}: DataHub ignores \`filter\` on text, so every row gets a label; use staticData`);
       if (m.type === "dot" && !m.staticData && !m.filter && marks.some((l) => l.type === "line" && l.x === m.x && l.y === m.y)) error(`${at}: a dot on every point of the line; keep only a labelled point (staticData)`);

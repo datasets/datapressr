@@ -39,7 +39,7 @@ function check(mutate = () => {}, readme = README) {
 }
 
 test("a dot limited by a filter to one point is not a dot on every point", () => {
-  const { errors } = check((p) => { p.views[0].spec.marks.push({ type: "dot", x: "year", y: "warheads", fill: "#111827", filter: { year: 1986 } }); });
+  const { errors } = check((p) => { p.views[0].spec.marks.push({ type: "dot", x: "year", y: "warheads", fill: "#111827", filter: { field: "year", eq: 1986 } }); });
   assert.deepEqual(errors, []);
 });
 
@@ -66,6 +66,7 @@ for (const [name, mutate, level, pattern] of [
   ["a chart title that names a topic", (p) => { p.views[0].title = "Nuclear warheads by year"; }, "warnings", /may be a topic/],
   ["a dot on every point of a line", (p) => { p.views[0].spec.marks.push({ type: "dot", x: "year", y: "warheads", fill: "#111827" }); }, "errors", /a dot on every point/],
   ["a setting DataHub ignores", (p) => { p.views[0].spec.marks[0].strokeWidth = 3; }, "errors", /DataHub ignores mark 1 \(line\): strokeWidth/],
+  ["a filter DataHub ignores", (p) => { p.views[0].spec.marks[0].filter = { year: 1986 }; }, "errors", /draws every row/],
   ["a filter on text", (p) => { p.views[0].spec.marks.push({ type: "text", x: "year", y: "warheads", text: "year", filter: { field: "year", eq: 1986 } }); }, "errors", /every row gets a label/],
   ["no axis label", (p) => { delete p.views[0].spec.y.label; }, "errors", /no label with its unit/],
   ["the default blue", (p) => { delete p.views[0].spec.marks[0].stroke; }, "warnings", /default blue/],
