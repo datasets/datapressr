@@ -1,0 +1,73 @@
+// The dataset-page skill's checker (skills/dataset-page/scripts/check-page.mjs)
+// against the faults reviewers kept fixing on live pages in December 2026.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checkPage } from "../skills/dataset-page/scripts/check-page.mjs";
+import { ignoredSettings, previewHtml } from "../skills/dataset-page/scripts/look.mjs";
+
+const line = { type: "line", x: "year", y: "warheads", stroke: "#111827" };
+const PKG = {
+  name: "nuclear-warheads",
+  title: "Nuclear Warhead Stockpiles by Country",
+  description: "The world's nuclear arsenal peaked at about 70,000 warheads in 1986 and is down to about 12,000. Estimated warheads held by each country every year since 1945, from the Federation of American Scientists.",
+  licenses: [{ name: "PDDL-1.0", path: "https://opendatacommons.org/licenses/pddl/1-0/" }],
+  keywords: ["nuclear weapons", "nuclear warheads", "arms control", "defence", "FAS"],
+  resources: [{ name: "world", path: "data/world.csv" }],
+  views: [{
+    name: "total", title: "The world's nuclear arsenal is down by four-fifths since 1986", resourceName: "world", specType: "plot",
+    description: "Estimated warheads in the world. The total peaked at about 70,000 in 1986 and was about 12,000 in 2026.",
+    spec: { x: { tickFormat: "d" }, y: { label: "Warheads", tickFormat: ",d" }, marks: [line] },
+  }],
+};
+const README = "The world held about 12,000 warheads in 2026.\n\n## What stands out\n\nx\n\n## Data\n\nx\n\n## Caveats\n\nx\n\n## Source and licence\n\nx\n\n## Upkeep\n\nx\n";
+
+function check(mutate = () => {}, readme = README) {
+  const dir = mkdtempSync(join(tmpdir(), "check-page-"));
+  const pkg = structuredClone(PKG);
+  mutate(pkg);
+  writeFileSync(join(dir, "datapackage.json"), JSON.stringify(pkg));
+  writeFileSync(join(dir, "README.md"), readme);
+  return checkPage(dir);
+}
+
+test("a page written to the rules has no errors or warnings", () => {
+  assert.deepEqual(check(), { errors: [], warnings: [] });
+});
+
+for (const [name, mutate, level, pattern] of [
+  ["a description that opens with what the file covers", (p) => { p.description = "Estimates of nuclear warheads held by each country from 1945 to 2026, compiled from the yearly figures of the Federation of American Scientists."; }, "errors", /no finding/],
+  ["a scope opener that happens to hold a number", (p) => { p.description = "The number of warheads held by nine countries since 1945. The total peaked at about 70,000 in 1986 and has since fallen to about 12,000."; }, "warnings", /what the file covers/],
+  ["method in the description", (p) => { p.description += " Frozen snapshot, 820 rows."; }, "errors", /method, licence or upkeep/],
+  ["an overlong description", (p) => { p.description += " More.".repeat(30); }, "errors", /300 at most/],
+  ["an overlong title", (p) => { p.title = "Estimated Nuclear Warhead Stockpiles by Country and Year from the FAS"; }, "errors", /3 to 8/],
+  ["no chart", (p) => { p.views = []; }, "errors", /no chart/],
+  ["a chart title that names a topic", (p) => { p.views[0].title = "Nuclear warheads by year"; }, "warnings", /may be a topic/],
+  ["a dot on every point of a line", (p) => { p.views[0].spec.marks.push({ type: "dot", x: "year", y: "warheads", fill: "#111827" }); }, "errors", /a dot on every point/],
+  ["a setting DataHub ignores", (p) => { p.views[0].spec.marks[0].strokeWidth = 3; }, "errors", /DataHub ignores mark 1 \(line\): strokeWidth/],
+  ["a filter on text", (p) => { p.views[0].spec.marks.push({ type: "text", x: "year", y: "warheads", text: "year", filter: { field: "year", eq: 1986 } }); }, "errors", /every row gets a label/],
+  ["no axis label", (p) => { delete p.views[0].spec.y.label; }, "errors", /no label with its unit/],
+  ["the default blue", (p) => { delete p.views[0].spec.marks[0].stroke; }, "warnings", /default blue/],
+  ["bars in alphabetical order", (p) => { p.views[0].spec = { x: { label: "Warheads" }, marks: [{ type: "barX", x: "warheads", y: "country", fill: "#111827" }] }; }, "warnings", /alphabetical/],
+  ["side-by-side bars in Vega-Lite", (p) => { p.views[0] = { ...p.views[0], specType: "vega-lite", spec: { mark: "bar", encoding: { yOffset: { field: "year" } } } }; }, "errors", /stacks the bars/],
+]) test(`flags ${name}`, () => assert.match(check(mutate)[level].join("\n"), pattern));
+
+test("flags a README that opens with a heading or lacks a section", () => {
+  const { errors } = check(undefined, README.replace(/^.*\n\n/, "").replace("## Caveats", "## Notes"));
+  assert.match(errors.join("\n"), /opens with a heading/);
+  assert.match(errors.join("\n"), /no "## Caveats"/);
+});
+
+test("a Commons entry needs a screenshot, and an open licence before it hosts data", () => {
+  const { errors } = check((p) => { p.commons = { type: "dataset" }; p.licenses = [{ name: "No licence stated" }]; });
+  for (const want of [/screenshot\.png: missing/, /commons\.cached/, /hosted data needs an open licence/, /Getting the data/]) assert.match(errors.join("\n"), want);
+});
+
+test("the preview escapes text and carries each view's CSV", () => {
+  const html = previewHtml({ ...PKG, title: "</script><b>x" }, ["year,warheads\n1986,70374\n"], 800);
+  assert.ok(!html.includes("</script><b>x"));
+  assert.match(html, /1986,70374/);
+  assert.deepEqual(ignoredSettings(PKG.views[0].spec), []);
+});
