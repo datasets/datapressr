@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } f
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow, pickBaselines, cappedTimeAxes } from "./dataset-check.mjs";
+import { emailFiles, checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow, pickBaselines, cappedTimeAxes } from "./dataset-check.mjs";
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..", "templates", "commons-dataset");
 
@@ -370,4 +370,16 @@ test("a short list in a living dataset must say how many of its members may chan
   assert.ok(warned({ key: ["widgets"] }));
   assert.ok(!warned({ key: ["widgets"], maxKeyLoss: 1 }));
   assert.ok(!warned({ key: ["year"] }));
+});
+
+test("people's email addresses in the data or the archived file are caught, an office's address is not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "emails-"));
+  for (const d of ["data", "archive"]) mkdirSync(join(dir, d));
+  const people = (n) => Array.from({ length: n }, (_, i) => `// Submitted by Person ${i} <p${i}@example.org>`).join("\n");
+  writeFileSync(join(dir, "archive/terms.html"), "Contact data@agency.example.org");
+  writeFileSync(join(dir, "data/ok.csv"), "domain,handle\nexample.org,@someone\n");
+  assert.deepEqual(emailFiles(dir), []);
+  writeFileSync(join(dir, "archive/list.dat"), people(6));
+  writeFileSync(join(dir, "data/bad.csv"), "name,contact\nA,a@example.org\n");
+  assert.deepEqual(emailFiles(dir).map((x) => [x.file, x.count]).sort(), [["archive/list.dat", 6], ["data/bad.csv", 1]]);
 });

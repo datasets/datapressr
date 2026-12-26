@@ -45,6 +45,7 @@ jobs:
           git commit -m "Update data"
           git pull --rebase --autostash --quiet
           git push
+          if [ "${NEEDS_A_PERSON:-yes}" = "no" ]; then exit 0; fi   # set by a build that writes every number on the page
           title="Data refreshed: check the numbers quoted on the page"
           if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[].number')" ]; then
             gh issue create --title "$title" --body "New data passed the data gate and is on main. Bring the description and chart text in datapackage.json and the opening, What stands out, Caveats and credit line in README.md up to date (the dataset-page skill says how), have the changed numbers checked, then close this issue."

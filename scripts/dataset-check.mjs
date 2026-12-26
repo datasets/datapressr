@@ -27,7 +27,7 @@ const faults = await import("./fault-checks.mjs").catch(() => null);   // the sa
 export const OPEN_LICENSES = new Set([
   "CC0-1.0", "PDDL-1.0", "CC-BY-4.0", "CC-BY-3.0", "CC-BY-3.0-IGO", "ODC-BY-1.0", "ODbL-1.0",
   "CC-BY-SA-4.0", "OGL-UK-3.0", "Unicode-3.0", "US-PD", "other-pd",
-  "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause",
+  "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "MPL-2.0",
 ]);
 // Lenient matching for the stock, whose licences predate the allowlist spelling.
 const LICENSE_ALIASES = {
@@ -58,6 +58,18 @@ export function cappedTimeAxes(spec) {
   };
   visit(spec);
   return ends;
+}
+
+/** Files in data/ or archive/ that hold people's email addresses. One or two in a saved page are usually an office; a list of them is people. */
+export function emailFiles(dir) {
+  const found = [];
+  for (const f of walk(dir)) {
+    const top = f.split(/[\\/]/)[0];
+    if (!["data", "archive"].includes(top) || !/\.(csv|tsv|txt|dat|json|ya?ml|xml|html?|md)$/i.test(f)) continue;
+    const seen = new Set(readFileSync(join(dir, f), "utf8").match(/[A-Za-z0-9][\w.%+-]{0,63}@[A-Za-z0-9][A-Za-z0-9-]{0,62}(?:\.[A-Za-z0-9-]{1,62}){0,4}\.[A-Za-z]{2,12}\b/g) ?? []);
+    if (seen.size >= (top === "data" ? 1 : 5)) found.push({ file: f, count: seen.size });
+  }
+  return found;
 }
 
 export function normaliseLicense(l) {
@@ -586,6 +598,9 @@ if (isEntryPoint) {
     if (mdx) r.errors.push(mdx);
   }
   if (args.includes("--prepublish")) r.errors.push(...(await checkCorePage(repoName, { expect: "free" })));
+  if (level === "new") {
+    for (const { file, count } of emailFiles(dir)) (args.includes("--prepublish") ? r.errors : r.warnings).push(`${file} holds ${count} email address${count > 1 ? "es" : ""}: strip people's names and addresses before the file is committed (the archive skill, step 4)`);
+  }
   if (args.includes("--live")) r.errors.push(...(await checkCorePage(repoName)));
   console.log(json ? JSON.stringify(r, null, 2) : formatOne(dir, level, r));
   process.exit(r.errors.length ? 1 : 0);
