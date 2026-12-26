@@ -1,6 +1,6 @@
 # Keeping a Core dataset up to date
 
-**Living** means a GitHub Actions job fetches, rebuilds and commits when the source changes. **Frozen** means a dated copy. Choose living when the source will publish again and GitHub's machines can fetch it. Choose frozen when the series has ended, or the source refuses GitHub, and give the reason in the README.
+**Living** means a GitHub Actions job fetches, rebuilds and commits when the source changes. **Frozen** means a dated copy. Choose living when the source will publish again, its terms allow a scheduled script, and GitHub's machines can fetch it. Choose frozen when the series has ended, or the source refuses GitHub, and give the reason in the README.
 
 ## Set it up
 
@@ -58,6 +58,7 @@ When the job commits new data it opens one issue: the numbers quoted on the page
 | Statistics Canada | its data service (`www150.statcan.gc.ca/t1/wds/rest/getFullTableDownloadCSV/<table>/en` returns a zip address); table pages refuse scripts. Its own open licence asks for a set notice in the README |
 | World Bank, ABS, data.gov.sg, IMF APIs | plain requests |
 | BLS | `api.bls.gov` only (small daily limit); www.bls.gov and download.bls.gov refuse scripts |
+| UNESCO (data.unesco.org, whc.unesco.org) | open licence, but its terms bar automated access, API included (read 26 December 2026): permission or a person |
 | NHS England (digital.nhs.uk), IEA (iea.org) | refuse scripts on every page; a person must download |
 | FRED, ECB, Ember's web pages, US Fish and Wildlife | often refuse GitHub's machines; test before declaring living |
 | SEC EDGAR | wants a company name and an email in the User-Agent: use the team's shared address, never a person's |

@@ -30,6 +30,8 @@ Follow step 1 of the `archive` skill. Then:
 | Open licence, larger | a useful extract or headline table under 5 MB, with links to the full files |
 | Not open, or none stated | nothing: screenshot and links only, `licenses` says what you found ("No licence stated" with the page), and no chart |
 
+**Open licence, but the terms bar scripts?** Host nothing a script would have to fetch: links and a screenshot, or a copy a person downloaded.
+
 **People in the data?** Names, phone numbers, messages, addresses, health or credit records: host counts or summaries, not the raw rows, even under an open licence. The repo is public, so keep the raw file out of `archive/` too: the build fetches it from the source, and the checker gets the link.
 
 **Offensive text in the data?** The same: counts or summaries, a link to the full file, a plain warning under Caveats, and a screenshot of a page that doesn't show it. That holds even when only some rows are offensive.
