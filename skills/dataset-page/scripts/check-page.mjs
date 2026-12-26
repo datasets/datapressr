@@ -87,7 +87,7 @@ function checkView(v, i, error, warn, rangeOf, valuesOf) {
     for (const k of ["x", "y"]) if ((spec[k]?.label ?? "").length > 45) warn(`${at}: the ${k} axis label is ${spec[k].label.length} characters and is cut off on a phone; 45 at most`);
     if (categorical) {
       const names = valuesOf(v, categorical[measure === "x" ? "y" : "x"]) ?? [], numeric = names.filter((x) => Number.isFinite(Number(x))).length;
-      if (numeric && numeric < names.length) error(`${at}: some bar names are numbers and some are words, so DataHub drops bars; write them all as words ("4 characters")`);
+      if (numeric && numeric < names.length) (spec.filter || lead.filter ? warn : error)(`${at}: some bar names are numbers and some are words, so DataHub drops bars${spec.filter || lead.filter ? ", unless the filter leaves the numbers out" : ""}; write them all as words ("4 characters")`);
     }
     if (categorical && !categorical.sort && !spec[measure === "x" ? "y" : "x"]?.domain) warn(`${at}: bars have no \`sort\` and no \`domain\`, so categories come out in alphabetical order (fine for years)`);
     for (const f of [spec, ...marks].flatMap((o) => [].concat(o.filter ?? []))) {

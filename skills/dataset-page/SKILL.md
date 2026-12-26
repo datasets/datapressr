@@ -50,7 +50,7 @@ The numbers are usually right; the words around them are where pages go wrong. F
 | "stayed at", "has risen every year", "steadily" | each step between |
 | "gives it away", "the reason", "always" | what share of cases it holds for; say that instead ("one spam text in seven") |
 | "is", "are", "has" in data that has stopped updating | it may no longer be true: put the date in the claim itself and use the past tense ("In 2014, more than half of the works were by Turner") |
-| "now", "latest", "so far", a row count, in data that refreshes itself | the next refresh makes it false: name the year ("in 2025"), and leave row counts out |
+| "now", "latest", "so far", a row count, in data that refreshes itself | the next refresh makes it false: name the year ("in 2025"), and leave row counts out unless the build writes them |
 | a rise or fall across a break (new method, borders, currency; Eurostat's `b` flag) | compare only on one side of it, or work the claim out with the jumps at the breaks left out and give both figures; mark the break on the chart with a dashed line |
 | "all", "most", "the world" | who is missing; territories, partial years, estimates |
 | "fell because" | the source says so, with a link; otherwise say what happened and not why |

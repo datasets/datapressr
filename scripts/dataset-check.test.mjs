@@ -90,6 +90,12 @@ test("terms that forbid republishing or changes are an error for new, whatever e
   assert.ok(!checkDataset(fine, { level: "new" }).errors.some((e) => /licence/.test(e)));
 });
 
+test("software licences such as MIT are open licences", () => {
+  const dir = fixture((f) => { f["datapackage.json"].licenses = [{ name: "MIT", path: "https://opensource.org/license/mit" }]; });
+  const r = checkDataset(dir, { level: "new" });
+  assert.ok(![...r.errors, ...r.warnings].some((x) => /open list/.test(x)), [...r.errors, ...r.warnings].join("\n"));
+});
+
 test("the source's terms count as recorded only when the licence section links that exact page", () => {
   const own = { name: "Example terms", path: "https://example.org/" };
   const longer = fixture((f) => { f["datapackage.json"].licenses = [own]; f["README.md"] += "\n[file](https://example.org/download/other)\n"; });

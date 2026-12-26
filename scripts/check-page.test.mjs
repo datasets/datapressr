@@ -110,6 +110,9 @@ test("bar names that mix numbers and words lose bars on DataHub", () => {
   const bars = (path) => (p) => { p.resources[0].path = path; p.views[0].spec = { x: { label: "Passwords" }, marks: [{ type: "barX", x: "n", y: "length", fill: "#111827", sort: "n" }] }; };
   assert.match(check(bars("data/mixed.csv")).errors.join("\n"), /drops bars/);
   assert.deepEqual(check(bars("data/words.csv")).errors, []);
+  const filtered = check((p) => { bars("data/mixed.csv")(p); p.views[0].spec.filter = { field: "n", gte: 5 }; });
+  assert.doesNotMatch(filtered.errors.join("\n"), /drops bars/);
+  assert.match(filtered.warnings.join("\n"), /drops bars, unless the filter/);
 });
 
 test("odd but valid input does not crash the checker", () => {

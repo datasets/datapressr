@@ -27,6 +27,7 @@ const faults = await import("./fault-checks.mjs").catch(() => null);   // the sa
 export const OPEN_LICENSES = new Set([
   "CC0-1.0", "PDDL-1.0", "CC-BY-4.0", "CC-BY-3.0", "CC-BY-3.0-IGO", "ODC-BY-1.0", "ODbL-1.0",
   "CC-BY-SA-4.0", "OGL-UK-3.0", "Unicode-3.0", "US-PD", "other-pd",
+  "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause",
 ]);
 // Lenient matching for the stock, whose licences predate the allowlist spelling.
 const LICENSE_ALIASES = {

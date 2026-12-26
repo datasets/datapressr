@@ -82,6 +82,7 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 
 - **`filter`** is `{ "field": "sex", "eq": "male" }`, or `gte`, `lte` or `"notNull": true` in place of `eq`; a list of them means all must hold. Any other form is ignored, and every row is drawn.
 - **Same group, same colour** in every chart on the page.
+- **When the data is about colour** (paints, flags), draw it in its own colours: `"fill"` takes the name of a column of `#rrggbb` codes.
 - **Dates** (`YYYY-MM-DD`): list the column in `dateFields`, or the axis treats each date as a word. In `staticData` such dates are read as dates already.
 - **Dates before year 1**, or in another calendar: the `date` type can't hold them. Use a text date, a whole-number `year` for the axis, and say under Data how BCE years are counted.
 - **Dots at the edge** of any chart are cut in half: give `domain` a little more than the data needs. On a time line, a grey `staticData` baseline a little wider than the data makes room.
