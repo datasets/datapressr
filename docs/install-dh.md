@@ -18,7 +18,7 @@ dh --version
 
 ## Machine without `gh`
 
-The install steps above work on any machine with `gh` logged in (including `rgrp@headless.local`; note `gh` is only on the PATH in a login shell there). Otherwise, download on a machine that has `gh`, then copy the binary across:
+The install steps above work on any machine with `gh` logged in. Otherwise, download on a machine that has `gh`, then copy the binary across:
 
 ```sh
 scp ~/.local/bin/dh user@host:.local/bin/dh
@@ -35,9 +35,4 @@ A one-off device-code sign-in: it prints a URL and code, you open the URL in any
 
 `DATAHUB_API_TOKEN` is only needed for CI or env-only use. There is no token UI: run `dh login` once, then copy the `token` value from the credentials file it writes into `DATAHUB_API_TOKEN`, with `DATAHUB_API_URL=https://datahub.io`. Treat it as highly privileged; `dh logout` revokes it.
 
-Then see the publishing rules in [AGENTS.md](../AGENTS.md) (always pass `--publication`, never publish to `core`) and the `push` skill.
-
-## Where it's installed
-
-- Rufus's Mac: `~/.local/bin/dh` (v0.1.0, installed 2026-10-09)
-- `rgrp@headless.local`: `~/.local/bin/dh` (v0.1.0, installed 2026-10-09)
+Then see the publishing rules in [AGENTS.md](../AGENTS.md) (always pass `--publication`) and the `push` skill. Never upload straight to `core`: Core pages come from a GitHub repo, and the `publish-core` skill does it.

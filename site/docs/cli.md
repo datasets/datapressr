@@ -12,7 +12,7 @@ npx skills add datasets/datapressr
 claude
 ```
 
-The installer asks which skills and which agent to install for. To skip the prompts, pass them as flags: `npx skills add datasets/datapressr --skill '*' -a claude-code -y` installs all eight skills for Claude Code.
+The installer asks which skills and which agent to install for. To skip the prompts, pass them as flags: `npx skills add datasets/datapressr --skill '*' -a claude-code -y` installs all the skills for Claude Code.
 
 Then inside the session:
 

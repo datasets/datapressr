@@ -29,7 +29,7 @@ DataPressr provides AI assistant skills for turning a data question or raw sourc
 
 The labels name the DataPressr skills (plus the discovery guide) that help your AI assistant: preserving sources, making data reproducible, checking the package, exploring findings and turning an argument into charts and prose. Start with your question or idea; you review the source, the numbers and the story's claims.
 
-You can stop at a useful dataset. Publication is optional and does not require a story. To put a dataset on [DataHub Core](https://datahub.io/core), use `publish-core`: it takes a source all the way to a live page that keeps itself up to date. For good data that someone else maintains, `commons-entry` makes a page on the [DataHub Commons](https://datahub.io/commons). For any other publication, `push` uploads the folder. If you already have clean data, start at **Explore the findings**. The [source-discovery guide](source-discovery-playbook.md) helps you find evidence before the extraction skills begin.
+You can stop at a useful dataset. Publication is optional and does not require a story. The guide [Publish a dataset on DataHub](publish-to-datahub.md) shows how. To put a dataset on [DataHub Core](https://datahub.io/core), use `publish-core`: it takes a source all the way to a live page that keeps itself up to date. For good data that someone else maintains, `commons-entry` makes a page on the [DataHub Commons](https://datahub.io/commons). For any other publication, `push` uploads the folder. If you already have clean data, start at **Explore the findings**. The [source-discovery guide](source-discovery-playbook.md) helps you find evidence before the extraction skills begin.
 
 ## Get started
 
