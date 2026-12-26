@@ -19,6 +19,8 @@ The step between "worth pursuing" and "worth cleaning." Once this is done, the r
    | No redistribution, no derived versions, or no automated download | Don't fetch it and don't host it. Look for another official source; failing that, a Commons entry that only links (the `commons-entry` skill) |
    | A login, a CAPTCHA, a bot check or a 403 to scripts | Stop. Don't disguise the script or work round it. Look for the publisher's documented API or bulk download, or ask a person to download the file |
 
+   **Source down?** Don't build a public dataset from Internet Archive copies of a source that will be back: note the date it returns and pick another. Archived copies are for sources that are gone for good, and the README says so.
+
    Fetch from the original producer. A republisher (Our World in Data, Kaggle, a Wikipedia table) shows what people want; follow its citation back to the source. If only the republisher can be fetched, use it and say so in the README.
 
    Every request says who we are and never names a person: `User-Agent: DataHub (datahub.io)`.
@@ -38,6 +40,8 @@ The step between "worth pursuing" and "worth cleaning." Once this is done, the r
    ```
 
    Saved web pages can carry the publisher's own API keys: search them for `key`, `token` and `pk.` and blank any out before committing.
+
+   Keep in `archive/` only what the build reads, plus the terms page. A web page saved whole can be megabytes: keep the table you need from it.
 
    For a file the user already has locally, just copy it in.
 
