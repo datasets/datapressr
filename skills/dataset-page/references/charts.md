@@ -75,7 +75,7 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 
 | Where | Settings |
 |---|---|
-| `spec` | `height` (380 to 420 for a line; about 24 per bar plus 60), `marginLeft` (room for long names: about 7 per letter), `filter`, `dateFields`, `computed` |
+| `spec` | `height` (380 to 420 for a line; about 24 per bar plus 60), `marginLeft` (room for long names: about 7.5 per letter; over 25 letters, shorten the name in the chart's own CSV, "DR Congo", or a phone has no room for the bars), `filter`, `dateFields`, `computed` |
 | `x`, `y` | `label`, `tickFormat`, `type` (`"log"`), `domain`; `y.grid: false` for horizontal bars |
 | marks | `line` `areaY` `barX` `barY` `dot` `ruleX` `ruleY` `rectY` `band` `text`, with `x` `y` `x1` `x2` `y1` `y2` `r` `stroke` `fill` `fillOpacity` `strokeDasharray` `sort` `filter` `tip` `staticData` |
 | `text` marks | `x` `y` `text` `fontSize` `textAnchor` `dx` `dy` `stroke` (the label's colour) |
@@ -84,13 +84,13 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 - **Same group, same colour** in every chart on the page.
 - **Dates** (`YYYY-MM-DD`): list the column in `dateFields`, or the axis treats each date as a word. In `staticData` such dates are read as dates already.
 - **Dates before year 1**, or in another calendar: the `date` type can't hold them. Use a text date, a whole-number `year` for the axis, and say under Data how BCE years are counted.
-- **Events along a time line:** the first and last dots are cut in half at the edge; a grey `staticData` baseline a little wider than the data makes room.
+- **Dots at the edge** of any chart are cut in half: give `domain` a little more than the data needs. On a time line, a grey `staticData` baseline a little wider than the data makes room.
 - **Years** as numbers need `"tickFormat": "d"`, or 1980 reads 1,980.
 - **A narrow range** (0 to 5) needs `"tickFormat": ".1f"`: with `"d"` the axis reads 3, 3, 4, 4.
 - **Big numbers:** `"~s"` gives 5M and 10k. For billions of dollars, add a column in the unit you want to show and say so in the label.
 - **`sort` on bars:** `"sort": "field"` puts the largest first. With no `sort`, names come out in alphabetical order. For ordered categories (age groups) give `domain` instead.
 - **Two lines:** the subject in `#111827`, the other in `#8b929d`, each with a `text` label at its end, set where nothing crosses it (usually above the top line and below the bottom one; the phone picture shows whether it works). A total or average among ranked bars (EU, world) goes in grey, with a `filter` on two bar marks. **More than five lines:** draw all in `#b6bcc6` with `filter`, then the one or two that matter on top in black with their names. Long data: `"stroke": "country"` splits the lines and gives a coloured legend; for black and grey use one `line` mark per country with a `filter`.
-- **Values on bars** come from the CSV, not from `staticData`: `"text": "military_stockpile"` as in the ranking above, so a refresh updates bar and label together. If the raw value is too exact to print, have the build write a rounded column and use that. Keep `staticData` for one or two notes.
+- **Values on bars** come from the CSV, not from `staticData`: `"text": "military_stockpile"` as in the ranking above, so a refresh updates bar and label together. If the raw value is too exact to print, have the build write a rounded column and use that. To label only some bars, or one point of a line, have the build write those rows into the chart's `staticData` in `datapackage.json`: `filter` does nothing on text. Keep hand-written `staticData` for one or two notes.
 - **Annotations:** a dashed grey `ruleX` or `ruleY` (`"stroke": "#8b929d", "strokeDasharray": "4,4", "tip": false`) and a `text` label. Three at most.
 
 ## What goes wrong on DataHub

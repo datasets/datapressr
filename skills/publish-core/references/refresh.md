@@ -4,9 +4,9 @@
 
 ## Set it up
 
-1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Give it an `--offline` flag that builds from the file already in `archive/`, so the next refresh can be rehearsed. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. If the download is large (over about 20 MB) and little of it is used, archive only the rows the build reads, word for word, and stream the rest. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`, and add `npm ci` before the build in `update.yml`. For a zip, call `unzip -p`, which GitHub's machines have.
+1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Give it an `--offline` flag that builds from the file already in `archive/`, so the next refresh can be rehearsed. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. If the download is large (over about 20 MB) and little of it is used, archive only the rows the build reads, word for word, and stream the rest. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`; `update.yml` installs them. For a zip, call `unzip -p`, which GitHub's machines have.
 2. **Copy in** `update.yml` and `keepalive.yml` from this skill's `template/workflows/` to `.github/workflows/`. (GitHub turns scheduled jobs off after 60 quiet days; the keepalive prevents that.)
-3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run every month, so late corrections come through too. If old figures shift slightly all the time (counts from a search, a register), run it quarterly: every change opens an issue for a person. Keep to any hours and request limits in the terms, and raise `timeout-minutes` in `update.yml` (20) if the fetch is long.
+3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source, or one with no fixed dates: run every month, so late corrections come through too, with `maxLagDays` twice the longest gap so far. If old figures shift slightly all the time (counts from a search, a register), run it quarterly: every change opens an issue for a person. Keep to any hours and request limits in the terms, and raise `timeout-minutes` in `update.yml` (20) if the fetch is long.
 4. **Declare it** in `datapackage.json`:
 
    ```json
@@ -38,6 +38,9 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - If the source's unit is ambiguous (gallons, tons, dollars of which year), find out which, and say on the page how you know.
 - Stop when a sizeable figure becomes 0 or halves from one period to the next, new periods included, unless it has really done so before.
 - Leave out a year or month that isn't finished, and say so under Caveats, with where it stands if it already beats the last full one. Decide by a rule in the script, not by a year typed in: for example, the year counts once all ten of last year's biggest places have a figure.
+- A list that grows through the year (species, sites): stop charts by decade or year at the last full one, and say why the chart's total is lower than the list's.
+- Several values in one cell (countries of a species): keep them split by `|` for reading, and add a file with one row per pair for counting.
+- A column that belongs to someone else with stricter terms (IUCN's Red List status in another body's file): leave it out of `data/` and out of `archive/`, and say so.
 - A value the source withholds keeps its row: empty, with the reason in a status column. If most rows are blank (names given to fewer than five babies), drop them and say so.
 - Percentages: find out what they are a share of, by recomputing one, and say it. Entries that are not real ("Baby", "Unknown", "Not named") stay out of rankings.
 - Same input, same output: sort the rows, write no run dates into `data/`.

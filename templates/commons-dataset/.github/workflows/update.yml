@@ -28,7 +28,9 @@ jobs:
         with:
           node-version: 22
       - name: Fetch and build
-        run: node scripts/build.mjs
+        run: |
+          if [ -f package-lock.json ]; then npm ci --silent; fi
+          node scripts/build.mjs
       - uses: datasets/datapressr/.github/actions/data-gate@main
       - name: Commit and push, and flag the quoted numbers
         env:
