@@ -29,6 +29,7 @@ Follow step 1 of the `archive` skill. Then:
 | Open licence stated by the source, up to about 10 MB | a tidy copy of the whole dataset |
 | No formal licence, but the publisher says in writing, in public, that the data may be reused (its terms page, a maintainer's post) | the same. `licenses`: a short name such as "Reuse allowed by its makers" and the link; quote the sentence under Getting the data |
 | Open for one part, not another (labels open, photos not) | only the open part. `licenses`: that part's licence, with a `title` that says what it covers; one bold line in the README about the rest |
+| Full data behind a request form or sign-up, summaries open | the summaries, if the licence covers them; say which page or form names the licence, and how a reader gets the rest. Never fill in the form |
 | Open licence, larger | a useful extract or headline table under 5 MB, with links to the full files |
 | Not open, or none stated | nothing: screenshot and links only, `licenses` says what you found ("No licence stated" with the page), and no chart |
 
@@ -42,7 +43,7 @@ Follow step 1 of the `archive` skill. Then:
 
 **Where this and `archive`, `structure`, `init` or `dataset-page` differ, this wins for a Commons entry:** no raw copy in the repo (keep it outside until the check in section 5 has passed: the checker needs it), no `build.ts`, the title and README below.
 
-Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build script at `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file, unless the whole dataset is that table.
+Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build script at `scripts/build.mjs`, which reads the raw files from a folder outside the repo (`--raw <dir>`) or fetches them, and stops when a number is far out of range (all values divided by 100 must not pass). If it needs a package, `package.json` and `package-lock.json` go in `scripts/` too, or the page lists them as data, and `node_modules/` in the entry's `.gitignore`. (`.datahubignore` does nothing here.) Codes put into words. Host the small table the chart draws as its own file, unless the whole dataset is that table.
 
 ## 2. Take the screenshot
 
