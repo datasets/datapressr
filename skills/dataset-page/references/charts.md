@@ -97,6 +97,7 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 | Side-by-side bars come out stacked, with wrong lengths | Vega-Lite 5.1 has no `xOffset` or `yOffset` | one bar for now and a mark for then, or two charts |
 | A label is cut off at the right edge | there is no right margin setting | `"textAnchor": "end"` with `dy` to lift it above or below the line; for bars, widen `domain` by a fifth |
 | A label sits on the line or on another label | placed by eye | move it with `dx` and `dy`. On a phone the text stays the same size while the chart shrinks: a 20-character label covers about a third of the width. Shorten it, or put it over an empty part of the chart |
+| Only one bar is drawn, or bars are missing | names that look like numbers ("4", "5") mixed with words ("12 or more") | write them as words: "4 characters" |
 | Every row gets a label | `filter` does nothing on `text` marks | put the few labels in `staticData` |
 | Thicker lines, bold or rotated text do not appear | DataHub drops `strokeWidth`, `fontWeight`, `rotate`, `marginRight` and `fill` on text | leave them out |
 | A small fall looks like a collapse | the axis of a count does not start at 0 | `domain` from 0; when a line of rates needs a cut axis, say so in the axis label |

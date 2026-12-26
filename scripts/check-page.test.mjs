@@ -31,6 +31,8 @@ function check(mutate = () => {}, readme = README) {
   writeFileSync(join(dir, "datapackage.json"), JSON.stringify(pkg));
   mkdirSync(join(dir, "data"));
   writeFileSync(join(dir, "data/world.csv"), "year,warheads\n1986,70374\n2026,12187\n");
+  writeFileSync(join(dir, "data/mixed.csv"), "length,n\n4,20\n5,30\n12 or more,1\n");
+  writeFileSync(join(dir, "data/words.csv"), "length,n\n4 characters,20\n12 or more,1\n");
   writeFileSync(join(dir, "data/age.csv"), "country,men\nChile,69\nLuxembourg,60\n");
   writeFileSync(join(dir, "README.md"), readme);
   return checkPage(dir);
@@ -84,6 +86,12 @@ test("a dot ranking with names down the side needs its unit on x, not on y", () 
   const ranking = (label) => (p) => { p.resources[0].path = "data/age.csv"; p.views[0].spec = { x: { label }, y: { label: null }, marks: [{ type: "dot", x: "men", y: "country", fill: "#111827" }] }; };
   assert.deepEqual(check(ranking("Age, 2024")).errors, []);
   assert.match(check(ranking(null)).errors.join("\n"), /the x axis has no label/);
+});
+
+test("bar names that mix numbers and words lose bars on DataHub", () => {
+  const bars = (path) => (p) => { p.resources[0].path = path; p.views[0].spec = { x: { label: "Passwords" }, marks: [{ type: "barX", x: "n", y: "length", fill: "#111827", sort: "n" }] }; };
+  assert.match(check(bars("data/mixed.csv")).errors.join("\n"), /drops bars/);
+  assert.deepEqual(check(bars("data/words.csv")).errors, []);
 });
 
 test("odd but valid input does not crash the checker", () => {

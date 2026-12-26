@@ -13,12 +13,12 @@ Entries live as folders in one repo, and `./publish.sh` links a folder to its pa
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/datasets/commons-datasets && cd commons-datasets
-git sparse-checkout add openngc <name> && mkdir <name>      # openngc is the model to follow
+git sparse-checkout add sms-spam-collection <name> && mkdir <name>      # sms-spam-collection is the model to follow
 ```
 
 (The repo is large; this fetches only what you need.)
 
-`<name>` is the dataset's own name (`openngc`, `palmer-penguins`). Stop if the folder or `https://datahub.io/commons/<name>` exists: improve that entry instead.
+`<name>` is the dataset's own name (`openngc`, `palmer-penguins`); if it has only a file name, what people would search for (`common-passwords`). Stop if the folder or `https://datahub.io/commons/<name>` exists: improve that entry instead.
 
 ## 1. Read the terms, then decide what to host
 
@@ -30,7 +30,13 @@ Follow step 1 of the `archive` skill. Then:
 | Open licence, larger | a useful extract or headline table under 5 MB, with links to the full files |
 | Not open, or none stated | nothing: screenshot and links only, `licenses` says what you found ("No licence stated" with the page), and no chart |
 
-**People in the data?** Names, phone numbers, messages, addresses, health or credit records: host counts or summaries, not the raw rows, even under an open licence. Offensive text likewise. The repo is public, so keep the raw file out of `archive/` too: the build fetches it from the source, and the checker gets the link.
+**People in the data?** Names, phone numbers, messages, addresses, health or credit records: host counts or summaries, not the raw rows, even under an open licence. The repo is public, so keep the raw file out of `archive/` too: the build fetches it from the source, and the checker gets the link.
+
+**Offensive text in the data?** The same: counts or summaries, a link to the full file, a plain warning under Caveats, and a screenshot of a page that doesn't show it. That holds even when only some rows are offensive.
+
+**A licence on the collection, not on the file?** A repository's licence may not cover data someone else made. Record the repository's licence, and say under Getting the data who made the file and what terms they gave, if any.
+
+**Where this and `archive`, `structure`, `init` or `dataset-page` differ, this wins for a Commons entry:** no raw copy, no `build.ts`, the title and README below.
 
 Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build script at `scripts/build.mjs`. Codes put into words. Host the small table the chart draws as its own file.
 
@@ -39,14 +45,14 @@ Hosted files follow the `structure` skill: tidy CSV, typed schema, and a build s
 Our own picture of the page where the data lives (the download or data page, not the marketing home page), saved as `screenshot.png`:
 
 ```sh
-npx -y playwright@1 screenshot --channel=chrome --viewport-size=1280,800 --wait-for-timeout=4000 "<page URL>" <name>/screenshot.png
+npx -y playwright@1 screenshot --channel=chrome --user-agent="DataHub (datahub.io)" --viewport-size=1280,800 --wait-for-timeout=4000 "<page URL>" <name>/screenshot.png
 ```
 
 Open it and look. A cookie banner over it: don't click Accept. Use a page without one, or crop the banner off: take the picture taller (`--viewport-size=1280,1100`), then keep the top 800 pixels with `sips -c 800 1280 --cropOffset 1 1 <name>/screenshot.png` (Mac) or `convert <name>/screenshot.png -crop 1280x800+0+0 <name>/screenshot.png`. A blank page, a bot check or a login: use another page of the source, such as its documentation or repository. Never work round a block.
 
 ## 3. Write `datapackage.json`
 
-Look at `openngc/datapackage.json` in the repo and follow its shape:
+Look at `sms-spam-collection/datapackage.json` in the repo and follow its shape:
 
 - `title`: the dataset's own name, then what it is. "OpenNGC: 13,400 objects in the night sky, most of them galaxies". Under 90 characters.
 - `description`: two or three sentences, up to 300 characters: what makes it interesting, with a number, then what it is.

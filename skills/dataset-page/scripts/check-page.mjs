@@ -32,19 +32,24 @@ const isHue = (c) => {
   return Math.max(...rgb) - Math.min(...rgb) > 40;
 };
 
-/** Smallest and largest value of a numeric CSV column, or null. Good enough for columns without quoted commas. */
-function columnRange(dir, resources, v, field) {
+/** Values of a CSV column as text, or null when the file can't be read simply. */
+function columnValues(dir, resources, v, field) {
   const name = [].concat(v.resourceName ?? v.resources ?? [])[0];
   const path = resources.find((r) => r.name === name)?.path;
   if (!path || /^https?:/.test(path) || !existsSync(join(dir, path))) return null;
   const rows = readFileSync(join(dir, path), "utf8").trim().split(/\r?\n/);
   if (rows.some((r) => r.includes('"'))) return null;
   const at = rows[0].split(",").indexOf(field);
-  const values = rows.slice(1).map((r) => r.split(",")[at]).filter((x) => x !== "" && Number.isFinite(Number(x))).map(Number);
-  return at < 0 || !values.length ? null : { min: values.reduce((m, x) => Math.min(m, x)), max: values.reduce((m, x) => Math.max(m, x)) };
+  return at < 0 ? null : rows.slice(1).map((r) => r.split(",")[at] ?? "").filter((x) => x !== "");
 }
 
-function checkView(v, i, error, warn, rangeOf) {
+/** Smallest and largest value of a numeric CSV column, or null. Good enough for columns without quoted commas. */
+function columnRange(...column) {
+  const values = (columnValues(...column) ?? []).filter((x) => Number.isFinite(Number(x))).map(Number);
+  return !values.length ? null : { min: values.reduce((m, x) => Math.min(m, x)), max: values.reduce((m, x) => Math.max(m, x)) };
+}
+
+function checkView(v, i, error, warn, rangeOf, valuesOf) {
   const at = `chart ${i + 1} (${v.name ?? "unnamed"})`, spec = v.spec ?? {};
   if (!v.title) error(`${at}: no title`);
   else {
@@ -78,6 +83,10 @@ function checkView(v, i, error, warn, rangeOf) {
     if (/^,?d$/.test(spec[measure]?.tickFormat ?? "") && range !== null && range < 5) warn(`${at}: the ${measure} axis covers less than 5 but shows whole numbers, so they may repeat (3, 3, 4, 4); use "tickFormat": ".1f"`);
     for (const k of ["x", "y"]) if (/_/.test(spec[k]?.label ?? "")) error(`${at}: the ${k} axis label is a raw field name`);
     for (const k of ["x", "y"]) if ((spec[k]?.label ?? "").length > 45) warn(`${at}: the ${k} axis label is ${spec[k].label.length} characters and is cut off on a phone; 45 at most`);
+    if (categorical) {
+      const names = valuesOf(v, categorical[measure === "x" ? "y" : "x"]) ?? [], numeric = names.filter((x) => Number.isFinite(Number(x))).length;
+      if (numeric && numeric < names.length) error(`${at}: some bar names are numbers and some are words, so DataHub drops bars; write them all as words ("4 characters")`);
+    }
     if (categorical && !categorical.sort && !spec[measure === "x" ? "y" : "x"]?.domain) warn(`${at}: bars have no \`sort\` and no \`domain\`, so categories come out in alphabetical order (fine for years)`);
     for (const m of marks) {
       if (m.type === "text" && m.filter) error(`${at}: DataHub ignores \`filter\` on text, so every row gets a label; use staticData`);
@@ -132,7 +141,7 @@ export function checkPage(dir) {
   const hosted = resources.some((r) => typeof r.path === "string" && !/^https?:/.test(r.path));
   if (!views.length && (!commons || hosted)) error("views: no chart; a page with data opens with one");
   if (views.length > 3) warn(`views: ${views.length} charts; one to three`);
-  views.forEach((v, i) => checkView(v, i, error, warn, (view, field) => columnRange(dir, resources, view, field)));
+  views.forEach((v, i) => checkView(v, i, error, warn, (view, field) => columnRange(dir, resources, view, field), (view, field) => columnValues(dir, resources, view, field)));
 
   // README
   const readme = existsSync(join(dir, "README.md")) ? readFileSync(join(dir, "README.md"), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim() : "";
