@@ -32,7 +32,19 @@ const isHue = (c) => {
   return Math.max(...rgb) - Math.min(...rgb) > 40;
 };
 
-function checkView(v, i, error, warn) {
+/** Smallest and largest value of a numeric CSV column, or null. Good enough for columns without quoted commas. */
+function columnRange(dir, resources, v, field) {
+  const name = [].concat(v.resourceName ?? v.resources ?? [])[0];
+  const path = resources.find((r) => r.name === name)?.path;
+  if (!path || /^https?:/.test(path) || !existsSync(join(dir, path))) return null;
+  const rows = readFileSync(join(dir, path), "utf8").trim().split(/\r?\n/);
+  if (rows.some((r) => r.includes('"'))) return null;
+  const at = rows[0].split(",").indexOf(field);
+  const values = rows.slice(1).map((r) => r.split(",")[at]).filter((x) => x !== "" && Number.isFinite(Number(x))).map(Number);
+  return at < 0 || !values.length ? null : { min: values.reduce((m, x) => Math.min(m, x)), max: values.reduce((m, x) => Math.max(m, x)) };
+}
+
+function checkView(v, i, error, warn, rangeOf) {
   const at = `chart ${i + 1} (${v.name ?? "unnamed"})`, spec = v.spec ?? {};
   if (!v.title) error(`${at}: no title`);
   else {
@@ -53,6 +65,13 @@ function checkView(v, i, error, warn) {
     const categorical = marks.find((m) => /^bar[XY]$/.test(m.type));
     const measure = categorical?.type === "barX" ? "x" : "y";
     if (!spec[measure]?.label) error(`${at}: the ${measure} axis has no label with its unit`);
+    const lead = marks.find((m) => /^(line|dot|bar[XY]|area[XY]?)$/.test(m.type) && typeof m[measure] === "string");
+    const dom = spec[measure]?.domain;
+    const fixed = Array.isArray(dom) && dom.length === 2 && dom.every((x) => typeof x === "number");
+    const values = lead && !lead.staticData ? rangeOf(v, lead[measure]) : null;
+    const range = fixed ? dom[1] - dom[0] : values ? values.max - values.min : null;
+    if (fixed && values && !lead.filter && !spec.filter && values.max > dom[1]) error(`${at}: the ${measure} axis ends at ${dom[1]} but the data reaches ${values.max}, so the top is cut off`);
+    if (/^,?d$/.test(spec[measure]?.tickFormat ?? "") && range !== null && range < 5) warn(`${at}: the ${measure} axis covers less than 5 but shows whole numbers, so they may repeat (3, 3, 4, 4); use "tickFormat": ".1f"`);
     for (const k of ["x", "y"]) if (/_/.test(spec[k]?.label ?? "")) error(`${at}: the ${k} axis label is a raw field name`);
     if (categorical && !categorical.sort && !spec[measure === "x" ? "y" : "x"]?.domain) warn(`${at}: bars have no \`sort\` and no \`domain\`, so categories come out in alphabetical order (fine for years)`);
     for (const m of marks) {
@@ -108,7 +127,7 @@ export function checkPage(dir) {
   const hosted = resources.some((r) => typeof r.path === "string" && !/^https?:/.test(r.path));
   if (!views.length && (!commons || hosted)) error("views: no chart; a page with data opens with one");
   if (views.length > 3) warn(`views: ${views.length} charts; one to three`);
-  views.forEach((v, i) => checkView(v, i, error, warn));
+  views.forEach((v, i) => checkView(v, i, error, warn, (view, field) => columnRange(dir, resources, view, field)));
 
   // README
   const readme = existsSync(join(dir, "README.md")) ? readFileSync(join(dir, "README.md"), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim() : "";

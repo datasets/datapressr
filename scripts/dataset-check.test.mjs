@@ -349,3 +349,8 @@ test("the refresh job's commit step: commits new files, survives other changed f
   assert.match(run("git", ["ls-tree", "-r", "--name-only", "main"], origin), /data\/new\.csv/);
   rmSync(root, { recursive: true });
 });
+
+test("a comment or blank line above the cron line does not hide the schedule", () => {
+  const dir = fixture((f) => { f[".github/workflows/update.yml"] = "on:\n  schedule:   # monthly\n    # the source publishes in December\n\n    - cron: \"23 6 20 * *\"\n"; });
+  assert.deepEqual(scheduledWorkflows(dir).filter((s) => /update/.test(s.file)).map((s) => s.cadence), ["monthly"]);
+});

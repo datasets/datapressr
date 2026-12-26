@@ -103,7 +103,7 @@ export function scheduledWorkflows(dir) {
   const out = [];
   for (const { file, text } of workflowTexts(dir)) {
     if (isKeepalive(text)) continue;
-    const m = text.match(/^\s*schedule:\s*\n\s*-\s*cron:\s*['"]?([^'"\n]+)['"]?/m);
+    const m = text.match(/^\s*schedule:[ \t]*(?:#.*)?\n(?:[ \t]*(?:#.*)?\n)*[ \t]*-\s*cron:\s*['"]?([^'"\n]+)['"]?/m);
     if (m) out.push({ file, cadence: cronCadence(m[1]) });
   }
   return out;

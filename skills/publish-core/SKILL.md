@@ -12,7 +12,9 @@ gh api user/memberships/orgs/datasets -q .state     # active
 command -v dh && ls ~/.config/datahub/credentials "$HOME/Library/Application Support/datahub/credentials" 2>/dev/null
 ```
 
-If one is missing, build everything up to step 6, then tell the person what is missing. (The `push` skill says how to install `dh`; a person has to run `dh login`.) In the commands below, `$S` is the folder that holds this skill. Keep scratch files in a folder of your own, not in a shared temporary folder: another agent may use the same file names.
+If one is missing, build everything up to step 6, then tell the person what is missing. (The `push` skill says how to install `dh`; a person has to run `dh login`.) **Where the general skills (`init`, `structure`) say something else, this wins for Core:** the build is `scripts/build.mjs`, not `build.ts`; `config.json` replaces `.datahubignore`; `status` is `monitored` for living data; the check is recorded in `FACTS.md`, not in the README, and it also counts as `structure`'s review.
+
+In the commands below, `$S` is the folder that holds this skill. Keep scratch files in a folder of your own, not in a shared temporary folder: another agent may use the same file names.
 
 ## Core or Commons?
 

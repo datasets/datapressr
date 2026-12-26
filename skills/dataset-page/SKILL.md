@@ -64,7 +64,7 @@ node <this skill's directory>/scripts/check-page.mjs <dataset dir> --links
 node <this skill's directory>/scripts/look.mjs preview <dataset dir>
 ```
 
-Fix every error. Fix every warning too, or be able to say why it is right. Then **open every picture `look.mjs` lists, desktop and phone**, and answer for each chart: Is something drawn? Does it show what its title says? Can I read every label, and does any touch a line, a bar, another label or the edge? Do the axes say what is counted, in what unit?
+Fix every error. Fix every warning too, or be able to say why it is right (a "link not confirmed" for a source page that refuses scripts is fine if a person can open it). Then **open every picture `look.mjs` lists, desktop and phone**, and answer for each chart: Is something drawn? Does it show what its title says? Can I read every label, and does any touch a line, a bar, another label or the edge? Do the axes say what is counted, in what unit?
 
 After publishing, do the same with `look.mjs live core/<name>` (the page, then each chart at desktop and phone width), and read the README on the live page to the end. **The page is not done until you have looked at the live pictures.** If they show the old version, wait a few minutes and run it again.
 

@@ -2,7 +2,7 @@
 // against the faults reviewers kept fixing on live pages in December 2026.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkPage, markdownLinks } from "../skills/dataset-page/scripts/check-page.mjs";
@@ -29,6 +29,8 @@ function check(mutate = () => {}, readme = README) {
   const pkg = structuredClone(PKG);
   mutate(pkg);
   writeFileSync(join(dir, "datapackage.json"), JSON.stringify(pkg));
+  mkdirSync(join(dir, "data"));
+  writeFileSync(join(dir, "data/world.csv"), "year,warheads\n1986,70374\n2026,12187\n");
   writeFileSync(join(dir, "README.md"), readme);
   return checkPage(dir);
 }
@@ -51,6 +53,8 @@ for (const [name, mutate, level, pattern] of [
   ["a filter on text", (p) => { p.views[0].spec.marks.push({ type: "text", x: "year", y: "warheads", text: "year", filter: { field: "year", eq: 1986 } }); }, "errors", /every row gets a label/],
   ["no axis label", (p) => { delete p.views[0].spec.y.label; }, "errors", /no label with its unit/],
   ["the default blue", (p) => { delete p.views[0].spec.marks[0].stroke; }, "warnings", /default blue/],
+  ["data that runs off a fixed axis", (p) => { p.views[0].spec.y.domain = [0, 60000]; }, "errors", /cut off/],
+  ["whole numbers on a narrow axis", (p) => { p.views[0].spec.y.domain = [0, 3]; }, "warnings", /may repeat/],
   ["bars in alphabetical order", (p) => { p.views[0].spec = { x: { label: "Warheads" }, marks: [{ type: "barX", x: "warheads", y: "country", fill: "#111827" }] }; }, "warnings", /alphabetical/],
   ["side-by-side bars in Vega-Lite", (p) => { p.views[0] = { ...p.views[0], specType: "vega-lite", spec: { mark: "bar", encoding: { yOffset: { field: "year" } } } }; }, "errors", /stacks the bars/],
 ]) test(`flags ${name}`, () => assert.match(check(mutate)[level].join("\n"), pattern));

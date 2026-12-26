@@ -5,7 +5,7 @@ Charts are the `views` in `datapackage.json`. DataHub draws them; you never comm
 ## Pick the chart
 
 1. Write the finding as a sentence. The first chart shows that sentence and nothing else.
-2. Choose the form: change over time → line; ranking → horizontal bars, longest first; then and now → bars for now, with a mark at then; two or three things compared → lines, one black, the rest grey.
+2. Choose the form: change over time → line; ranking → horizontal bars, longest first; then and now → bars for now, with a dot at then (below); two or three things compared → lines, one black, the rest grey.
 3. If the line is flat or its two ends say it all, a ranking or a comparison is usually the better first chart.
 4. The chart covers the period the title talks about. A total is not drawn with its parts.
 5. A second chart earns its place by making a different point. Three is the most.
@@ -57,6 +57,8 @@ Charts are the `views` in `datapackage.json`. DataHub draws them; you never comm
 
 More than about 15 bars: publish a small CSV of the ones worth showing (the top ten, the ones readers know, the average) and draw that. Say in the description which ones are shown.
 
+**Then and now:** add `{ "type": "dot", "x": "stockpile_2016", "y": "country", "fill": "#8b929d" }` to the ranking above, and say in the axis label what each is: "Warheads: bar 2026, dot 2016". Two overlaid bars read as stacked, so don't use them.
+
 ## Settings that work
 
 | Where | Settings |
@@ -68,6 +70,7 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 
 - **Dates** (`YYYY-MM-DD`): list the column in `dateFields`, or the axis treats each date as a word. In `staticData` such dates are read as dates already.
 - **Years** as numbers need `"tickFormat": "d"`, or 1980 reads 1,980.
+- **A narrow range** (0 to 5) needs `"tickFormat": ".1f"`: with `"d"` the axis reads 3, 3, 4, 4.
 - **Big numbers:** `"~s"` gives 5M and 10k. For billions of dollars, add a column in the unit you want to show and say so in the label.
 - **`sort` on bars:** `"sort": "field"` puts the largest first. With no `sort`, names come out in alphabetical order. For ordered categories (age groups) give `domain` instead.
 - **Two lines:** the subject in `#111827`, the other in `#8b929d`, each with a `text` label at its end, set where nothing crosses it (usually above the top line and below the bottom one; the phone picture shows whether it works). A total or average among ranked bars (EU, world) goes in grey, with a `filter` on two bar marks. **More than five lines:** draw all in `#b6bcc6` with `filter`, then the one or two that matter on top in black with their names. Long data: `"stroke": "country"` splits the lines and gives a coloured legend; for black and grey use one `line` mark per country with a `filter`.
@@ -80,9 +83,9 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 | Nothing drawn, or two charts and one is blank | a spec that works in newer libraries | simplify until `look.mjs preview` draws it; look at every chart, not only the first |
 | Side-by-side bars come out stacked, with wrong lengths | Vega-Lite 5.1 has no `xOffset` or `yOffset` | one bar for now and a mark for then, or two charts |
 | A label is cut off at the right edge | there is no right margin setting | `"textAnchor": "end"` with `dy` to lift it above or below the line; for bars, widen `domain` by a fifth |
-| A label sits on the line or on another label | placed by eye | move it with `dx` and `dy`; check the phone picture too |
+| A label sits on the line or on another label | placed by eye | move it with `dx` and `dy`. On a phone the text stays the same size while the chart shrinks: a 20-character label covers about a third of the width. Shorten it, or put it over an empty part of the chart |
 | Every row gets a label | `filter` does nothing on `text` marks | put the few labels in `staticData` |
 | Thicker lines, bold or rotated text do not appear | DataHub drops `strokeWidth`, `fontWeight`, `rotate`, `marginRight` and `fill` on text | leave them out |
 | A small fall looks like a collapse | the axis of a count does not start at 0 | `domain` from 0; when a line of rates needs a cut axis, say so in the axis label |
 | A 98% fall looks the same as a 99% fall | rises and falls drawn as percent change | plot the ratio with `"type": "log"` and label in multiples ("a fiftieth", "4 times") |
-| New years are missing after a refresh | `x.domain` has a fixed end | leave `x.domain` out of a dataset that keeps updating |
+| New years are missing after a refresh, or a new record is cut off | `x.domain` or `y.domain` has a fixed end | in a dataset that keeps updating leave `x.domain` out, and leave `y.domain` out or give it a fifth of headroom |

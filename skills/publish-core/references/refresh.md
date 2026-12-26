@@ -4,9 +4,9 @@
 
 ## Set it up
 
-1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. It uses Node's own features only, or the workflow must install what it needs.
+1. **One command rebuilds everything:** `node scripts/build.mjs` fetches the source, saves it in `archive/` and writes `data/`. Fetching and building in one script is right here, whatever `structure` says about a separate `fetch.ts`. A plain CSV needs only Node. For quoted CSV or Excel use a package, as `structure` says: commit `package.json` and `package-lock.json`, and add `npm ci` before the build in `update.yml`. For a zip, call `unzip -p`, which GitHub's machines have.
 2. **Copy in** `update.yml` and `keepalive.yml` from this skill's `template/workflows/` to `.github/workflows/`. (GitHub turns scheduled jobs off after 60 quiet days; the keepalive prevents that.)
-3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run monthly around the release.
+3. **Set the `cron`** to a day or two after the source publishes, not the 1st by habit. A yearly source: run every month, so late corrections come through too.
 4. **Declare it** in `datapackage.json`:
 
    ```json
@@ -17,9 +17,9 @@
    }
    ```
 
-   `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file under `gate.resources["data/x.csv"]`. Leave `maxKeyLoss` out for a file whose members change (a top five, a latest-year ranking).
+   `refresh` is how often the job runs: `daily`, `weekly`, `monthly`, `quarterly` or `annual`. `maxLagDays` is how long the data may go unchanged before it counts as stale: the source's own gap between releases plus some slack. `gate` stops bad data: a floor on rows, the key that must stay unique, the date that must not go backwards. For several files with different keys, put settings per file: `"gate": { "dateField": "year", "resources": { "data/by-state.csv": { "minRows": 150, "key": ["year", "state"] }, "data/total.csv": { "minRows": 50, "key": ["year"] } } }`. Leave `maxKeyLoss` out for a file whose members change (a top five, a latest-year ranking).
 5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
-6. **Charts:** no fixed end on the time axis, and build the label for the latest value into the data or expect to edit it.
+6. **Charts:** no fixed end on the time axis, and and titles that stay true for a while ("down by more than four-fifths since 1986"). Labels, titles and text that name the latest year or value are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
 
 A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`, says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look.
 
@@ -28,6 +28,9 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Pick columns by name or by the source's code, never by position.
 - Stop with an error when an expected column, country or unit is missing, or a code you don't know appears.
 - Stop when the headline number is out of any plausible range (a share outside 0 to 100, a country total ten times last year's). The gate checks shape, not scale: a source that switches from percent to a fraction passes it.
+- Turn the source's status codes (estimated, suppressed, unreliable) into a column in plain words, and keep a suppressed value empty, never 0.
+- If the source's unit is ambiguous (gallons, tons, dollars of which year), find out which, and say on the page how you know.
+- Leave out a year or month that isn't finished, and say so under Caveats. Decide by a rule in the script (every main place has a figure), not by a year typed in.
 - Same input, same output: sort the rows, write no run dates into `data/`.
 - Require only the data file. If a licence or notes page can't be fetched, keep the archived copy.
 
@@ -50,6 +53,7 @@ When the job commits new data it opens one issue: the numbers quoted on the page
 |---|---|
 | OECD (sdmx.oecd.org) | `curl`, not `fetch`; wait 15 s between requests; retry 429 and 500 up to 8 times |
 | Eurostat | plain requests to its API. Terms: free reuse with credit under its own copyright notice, with exceptions for some non-EU countries: read them |
+| Statistics Canada | its data service (`www150.statcan.gc.ca/t1/wds/rest/getFullTableDownloadCSV/<table>/en` returns a zip address); table pages refuse scripts. Its own open licence asks for a set notice in the README |
 | World Bank, ABS, data.gov.sg, IMF APIs | plain requests |
 | BLS | `api.bls.gov` only (small daily limit); www.bls.gov and download.bls.gov refuse scripts |
 | FRED, ECB, Ember's web pages, US Fish and Wildlife | often refuse GitHub's machines; test before declaring living |
