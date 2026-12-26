@@ -38,6 +38,11 @@ function check(mutate = () => {}, readme = README) {
   return checkPage(dir);
 }
 
+test("a dot limited by a filter to one point is not a dot on every point", () => {
+  const { errors } = check((p) => { p.views[0].spec.marks.push({ type: "dot", x: "year", y: "warheads", fill: "#111827", filter: { year: 1986 } }); });
+  assert.deepEqual(errors, []);
+});
+
 test("a page written to the rules has no errors or warnings", () => {
   assert.deepEqual(check(), { errors: [], warnings: [] });
 });

@@ -90,7 +90,7 @@ function checkView(v, i, error, warn, rangeOf, valuesOf) {
     if (categorical && !categorical.sort && !spec[measure === "x" ? "y" : "x"]?.domain) warn(`${at}: bars have no \`sort\` and no \`domain\`, so categories come out in alphabetical order (fine for years)`);
     for (const m of marks) {
       if (m.type === "text" && m.filter) error(`${at}: DataHub ignores \`filter\` on text, so every row gets a label; use staticData`);
-      if (m.type === "dot" && !m.staticData && marks.some((l) => l.type === "line" && l.x === m.x && l.y === m.y)) error(`${at}: a dot on every point of the line; keep only a labelled point (staticData)`);
+      if (m.type === "dot" && !m.staticData && !m.filter && marks.some((l) => l.type === "line" && l.x === m.x && l.y === m.y)) error(`${at}: a dot on every point of the line; keep only a labelled point (staticData)`);
       if (/^(line|dot)$/.test(m.type) && !m.stroke && !m.fill) warn(`${at}: a ${m.type} has no colour, so it comes out in DataHub's default blue; use #111827`);
       if (/^(bar|area|rect)/.test(m.type) && !m.fill) warn(`${at}: ${m.type} has no fill, so it comes out in DataHub's default blue; use #111827`);
     }

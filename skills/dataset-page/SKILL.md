@@ -52,6 +52,7 @@ The numbers are usually right; the words around them are where pages go wrong. F
 | "is", "are", "has" in data that has stopped updating | it may no longer be true: put the date in the claim itself and use the past tense ("In 2014, more than half of the works were by Turner") |
 | "all", "most", "the world" | who is missing; territories, partial years, estimates |
 | "fell because" | the source says so, with a link; otherwise say what happened and not why |
+| "most since", "a record century" | the same with other cut points: any 100 years in a row, not only 1901 to 2000 |
 | a number that appears twice | the same number everywhere on the page |
 | shares and counts in different charts | the same rule for what is counted and left out, stated once |
 | births, deaths, ages of people | which entries are a century, "active 1789", a couple or a firm, not one life |

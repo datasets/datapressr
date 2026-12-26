@@ -81,6 +81,8 @@ More than about 15 bars: publish a small CSV of the ones worth showing (the top 
 | `text` marks | `x` `y` `text` `fontSize` `textAnchor` `dx` `dy` `stroke` (the label's colour) |
 
 - **Dates** (`YYYY-MM-DD`): list the column in `dateFields`, or the axis treats each date as a word. In `staticData` such dates are read as dates already.
+- **Dates before year 1**, or in another calendar: the `date` type can't hold them. Use a text date, a whole-number `year` for the axis, and say under Data how BCE years are counted.
+- **Events along a time line:** the first and last dots are cut in half at the edge; a grey `staticData` baseline a little wider than the data makes room.
 - **Years** as numbers need `"tickFormat": "d"`, or 1980 reads 1,980.
 - **A narrow range** (0 to 5) needs `"tickFormat": ".1f"`: with `"d"` the axis reads 3, 3, 4, 4.
 - **Big numbers:** `"~s"` gives 5M and 10k. For billions of dollars, add a column in the unit you want to show and say so in the label.
