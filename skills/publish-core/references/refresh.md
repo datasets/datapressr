@@ -21,7 +21,7 @@
 5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
 6. **Charts:** no fixed end on the time axis, and titles that stay true for a while ("down by more than four-fifths since 1986"). Labels, titles and text that name the latest year or value are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
 
-A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`, says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look.
+A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }` (the day we copied it; if the data itself is older, the description and Upkeep give that date), says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look.
 
 ## Make the build refuse bad data
 

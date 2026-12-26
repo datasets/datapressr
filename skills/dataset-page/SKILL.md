@@ -52,6 +52,8 @@ The numbers are usually right; the words around them are where pages go wrong. F
 | "all", "most", "the world" | who is missing; territories, partial years, estimates |
 | "fell because" | the source says so, with a link; otherwise say what happened and not why |
 | a number that appears twice | the same number everywhere on the page |
+| shares and counts in different charts | the same rule for what is counted and left out, stated once |
+| births, deaths, ages of people | which entries are a century, "active 1789", a couple or a firm, not one life |
 
 ## 4. Draw one to three charts
 

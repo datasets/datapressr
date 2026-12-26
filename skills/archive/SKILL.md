@@ -42,6 +42,10 @@ The step between "worth pursuing" and "worth cleaning." Once this is done, the r
    await writeFile("archive/<filename>", Buffer.from(await res.arrayBuffer()));
    ```
 
+   **Is it all there?** Compare the size with the one the source gives (its page, the `content-length`, GitHub's file listing), and look at the last rows. A download cut off by a timeout still opens as a CSV.
+
+   **Read what the producer says about the data before building:** the readme, the notes, and the open issues if it is on GitHub. Swapped columns, known errors and "not updated since" are usually written there.
+
    Saved web pages can carry the publisher's own API keys: search them for `key`, `token` and `pk.` and blank any out before committing.
 
    Keep in `archive/` only what the build reads, plus the terms page. A web page saved whole can be megabytes: keep the table you need from it.
