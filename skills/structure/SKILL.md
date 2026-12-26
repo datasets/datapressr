@@ -7,7 +7,7 @@ description: "Use this skill when turning a raw or archived data source (a downl
 
 This is the core wrangling step. Everything else in the lifecycle (`enrich`, `story`) assumes the dataset already cleared this bar. Read `AGENTS.md` in the dataset directory first (`init` copies it in; if it's missing, the `init` skill's `references/AGENTS.md` is the same file) — this skill is the *how*, `AGENTS.md` → "Data conventions" is the *contract*.
 
-**Working from `publish-core` or `commons-entry`?** Read sections 0 (terms), 2 (shape), the section 3 idioms your source needs (its format, missing values, dates) and 6 (run it twice), and skip the rest. What differs there:
+**Working from `publish-core` or `commons-entry`?** Read sections 0 (terms), 2 (shape), the section 3 idioms your source needs (its format, missing values, dates) and 6 (run it twice), and skip the rest. The file is long and a single read may stop partway: `grep -n "^##" SKILL.md` gives the line each section starts on. What differs there:
 
 | This skill says | For Core and Commons |
 |---|---|
