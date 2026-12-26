@@ -57,7 +57,7 @@ Charts are the `views` in `datapackage.json`. DataHub draws them; you never comm
 
 More than about 15 bars: publish a small CSV of the ones worth showing (the top ten, the ones readers know, the average) and draw that. Say in the description which ones are shown.
 
-**Then and now:** add `{ "type": "dot", "x": "stockpile_2016", "y": "country", "fill": "#8b929d" }` to the ranking above, and say in the axis label what each is: "Warheads: bar 2026, dot 2016". Two overlaid bars read as stacked, so don't use them.
+**Then and now:** add `{ "type": "dot", "x": "stockpile_2016", "y": "country", "fill": "#8b929d", "r": 5 }` to the ranking above, and say in the axis label what each is: "Warheads: bar 2026, dot 2016". Two overlaid bars read as stacked, so don't use them.
 
 ## Settings that work
 
