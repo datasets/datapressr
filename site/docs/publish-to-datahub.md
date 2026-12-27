@@ -55,6 +55,7 @@ Open the live page and give it five minutes:
 
 - **Is the first sentence worth reading?** Would you tell a friend?
 - **Does each chart show what its title says?** Look on your phone too.
+- **Does the source name private people?** Then ask for "stop and show me", and look for names before it goes out.
 - **Is anything claimed that sounds wrong to someone who knows the subject?** Agents check numbers well. They are weaker at knowing what an expert would object to.
 - **If the dataset refreshes itself, is the job green** under Actions in its GitHub repository?
 
@@ -62,7 +63,7 @@ Then read the agent's report: it lists what it did not check and what it had to 
 
 ## How well it works
 
-In December 2026, fresh agents with nothing but the skills made 18 pages, and a separate agent checked each one against its source. Four of the first eight needed a fix. After we worked what we learned into the skills, none of the next ten did as first published. (One of those ten needed a fix later, when we added data and a chart to it.) So far only AI agents have tried it, not people, so [tell us](https://github.com/datasets/datapressr/issues) where it goes wrong for you.
+In December 2026, fresh agents with nothing but the skills made 20 pages, and a separate agent checked each one against its source. Four of the first eight needed a fix. After we worked what we learned into the skills, one of the next twelve did as first made: private people's names were still in a column of the US aircraft register, and the check caught them before it was published. (Another needed a fix later, when we added data and a chart to it.) So far only AI agents have tried it, not people, so [tell us](https://github.com/datasets/datapressr/issues) where it goes wrong for you.
 
 ## Afterwards
 
