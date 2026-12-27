@@ -61,7 +61,7 @@ Do them in order. Each has a check that must pass before the next.
 
    From now on every push to `main` updates the page, title and description included. If `gh repo create` says the repo exists, stop and look at what is in it.
 
-9. **Look at the live page:** the `dataset-page` skill's `look.mjs live core/<name>`; open every picture. Then:
+9. **Look at the live page:** the `dataset-page` skill's `look.mjs live core/<name>`; open every picture (it can take three minutes). If the check on GitHub is red with a download error, run it again: `gh run rerun <id>`. Then:
 
    ```sh
    node "$S"/scripts/dataset-check.mjs . --live

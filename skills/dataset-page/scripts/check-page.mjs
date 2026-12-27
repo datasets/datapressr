@@ -125,7 +125,7 @@ export function checkPage(dir) {
   if (!title) error("title: missing");
   if (!commons) {
     if (words(title) > 8) error(`title: ${words(title)} words; 3 to 8, the words someone would type into a search box`);
-    if (/\b(1[5-9]|20)\d\d\b/.test(title)) warn("title: carries a year; put years in the description and chart titles unless people search for the span");
+    if (/\b(1[5-9]|20)\d\d\b/.test(title) && pkg.upkeep?.mode !== "frozen") warn("title: carries a year; put years in the description and chart titles unless people search for the span");
     if (/\(.+\)/.test(title)) warn("title: brackets usually hold a source or a method; drop them");
   } else if (title.length > 90) warn(`title: ${title.length} characters; the dataset's own name, then what it is`);
 

@@ -1,6 +1,6 @@
 # Keeping a Core dataset up to date
 
-**Living** means a GitHub Actions job fetches, rebuilds and commits when the source changes. **Frozen** means a dated copy. Choose living when the source will publish again, its terms allow a scheduled script, and GitHub's machines can fetch it. Choose frozen when the series has ended, or the source refuses GitHub, and give the reason in the README.
+**Living** means a GitHub Actions job fetches, rebuilds and commits when the source changes. **Frozen** means a dated copy. Choose living when the source will publish again, its terms allow a scheduled script, and GitHub's machines can fetch it. Choose frozen when the series has ended, when it is a calculation over a fixed range (eclipses, moon phases), or the source refuses GitHub, and give the reason in the README.
 
 ## Set it up
 
@@ -21,7 +21,7 @@
 5. **README, under Upkeep:** "Updated monthly by a scheduled job, when [source] publishes new figures ([month] each year)." The checker looks for "updated" and the cadence. If the data is yearly and the job monthly, say both: "Updated yearly, in late September; a scheduled job checks monthly". Look up the release date on the source's release calendar, or from the dates of its last few updates; say in your report if you guessed.
 6. **Charts:** no fixed end on the time axis, and titles that stay true for a while ("down by more than four-fifths since 1986"). Where you can, let `build.mjs` write the sentences and labels that quote the newest figure, in `datapackage.json` and in `README.md` (the job commits both): keep the wording in a template with placeholders such as `{{total}}` in `scripts/`, and have the build fill it. If the build writes every number on the page, have it add `NEEDS_A_PERSON=no` to the file named in `$GITHUB_ENV`, and the job opens no issue; leave it out when a sentence stops being true (a new leader, a rise that turned into a fall). If small things need a person every week (new names to read), let them pile up and raise the issue at 15 or so. The rest name their year, so they stay true, and are edited by hand: the job opens an issue when the data changes, and whoever takes it updates them.
 
-A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }` (the day we copied it; if the data itself is older, the description and Upkeep give that date), says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look, and open an issue in the dataset's repo with that month in its title.
+A frozen dataset's build checks the first row, the last row and the total, so a cut-off copy cannot pass. It uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }` (the day we copied it; if the data itself is older, the description and Upkeep give that date), says "frozen snapshot" and why under Upkeep, and has neither workflow. If the source will publish again, say when ("The next survey is due in May 2027"), so someone knows when to look, and open an issue in the dataset's repo with that month in its title.
 
 ## Make the build refuse bad data
 
@@ -40,6 +40,7 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Leave out a year or month that isn't finished, and say so under Caveats, with where it stands if it already beats the last full one. Decide by a rule in the script, not by a year typed in: for example, the year counts once all ten of last year's biggest places have a figure.
 - A list that grows through the year (species, sites): stop charts by decade or year at the last full one, and say why the chart's total is lower than the list's.
 - A table too big for one file: split it by something that rarely changes for a row (year built, region), and set a higher `maxKeyLoss` on a part whose rows move out as gaps are filled.
+- A service that takes one call per year or place: one at a time with a pause and retries, one raw file per call in `archive/`, and skip the files you already have, so a dropped run can carry on.
 - Several values in one cell (countries of a species): keep them split by `|` for reading, and add a file with one row per pair for counting.
 - A column that belongs to someone else with stricter terms (IUCN's Red List status in another body's file): leave it out of `data/` and out of `archive/`, and say so.
 - A value the source withholds keeps its row: empty, with the reason in a status column. If most rows are blank (names given to fewer than five babies), drop them and say so.
