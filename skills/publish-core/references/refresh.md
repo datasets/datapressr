@@ -39,6 +39,7 @@ A frozen dataset uses `"upkeep": { "mode": "frozen", "snapshot": "YYYY-MM-DD" }`
 - Stop when a sizeable figure becomes 0 or halves from one period to the next, new periods included, unless it has really done so before.
 - Leave out a year or month that isn't finished, and say so under Caveats, with where it stands if it already beats the last full one. Decide by a rule in the script, not by a year typed in: for example, the year counts once all ten of last year's biggest places have a figure.
 - A list that grows through the year (species, sites): stop charts by decade or year at the last full one, and say why the chart's total is lower than the list's.
+- A table too big for one file: split it by something that rarely changes for a row (year built, region), and set a higher `maxKeyLoss` on a part whose rows move out as gaps are filled.
 - Several values in one cell (countries of a species): keep them split by `|` for reading, and add a file with one row per pair for counting.
 - A column that belongs to someone else with stricter terms (IUCN's Red List status in another body's file): leave it out of `data/` and out of `archive/`, and say so.
 - A value the source withholds keeps its row: empty, with the reason in a status column. If most rows are blank (names given to fewer than five babies), drop them and say so.

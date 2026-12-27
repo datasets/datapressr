@@ -46,7 +46,7 @@ The step between "worth pursuing" and "worth cleaning." Once this is done, the r
 
    **Read what the producer says about the data before building:** the readme, the notes, and the open issues if it is on GitHub. Swapped columns, known errors and "not updated since" are usually written there.
 
-   **People's details stay out.** The repo is public and git keeps every version. If the raw file holds private people's names, emails, phone numbers or home addresses (contacts in comments, submitters, owners), have the script strip them in memory and save only the stripped file, and say so in the README. Names that are the subject of the data (authors, office holders) stay. Look for `@` in the file before the first commit.
+   **People's details stay out.** The repo is public and git keeps every version. If the raw file holds private people's names, emails, phone numbers or home addresses (contacts in comments, submitters, owners), have the script strip them in memory and save only the stripped file, and say so in the README. Names that are the subject of the data (authors, office holders) stay. Private people also turn up in other columns (the "maker" of a home-built aircraft is whoever built it): read the values that occur only once or twice, publish a name only when it is clearly a company or many rows share it, and blank the rest. Look for `@` in the file before the first commit.
 
    Saved web pages can carry the publisher's own API keys: search them for `key`, `token` and `pk.` and blank any out before committing.
 

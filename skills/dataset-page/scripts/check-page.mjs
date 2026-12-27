@@ -139,7 +139,8 @@ export function checkPage(dir) {
     if (!commons && /^(the )?(number|share|percentage|percent|rate|every|each|all|annual|monthly|weekly|daily|yearly|how many|data on|estimates?|figures|records?|a list|list) /i.test(first)) warn(`description: opens with what the file covers; put the finding first: "${first}"`);
     const year = pkg.upkeep?.mode === "frozen" && /^\d{4}/.exec(pkg.upkeep.snapshot ?? "")?.[0];
     if (year && !/\b(1[5-9]|20)\d\d\b/.test(first)) warn(`description: the data is a frozen snapshot, but the first sentence has no year, so it reads as true today: "${first}"`);
-    if (/frozen snapshot|\brows?\b|retrieved|\bvintage\b|\bTable \d|\blicen[cs]ed?\b|CC[- ]BY|\bcaveat/i.test(description)) error("description: holds method, licence or upkeep detail; move it to the README");
+    const method = description.match(/frozen snapshot|\brows?\b|retrieved|\bvintage\b|\bTable \d|\blicen[cs]ed?\b|CC[- ]BY|\bcaveat/i);
+    if (method) error(`description: holds method, licence or upkeep detail ("${method[0]}"); move it to the README`);
   }
   if (keywords.length < 5) error(`keywords: ${keywords.length}; give 5 or more phrases people search for`);
   for (const l of [].concat(pkg.licenses ?? [])) if (String(l.name).length > 30) warn(`licence name "${l.name}" is long and wraps badly on the page; use a short name with the link`);
