@@ -373,7 +373,12 @@ export function chartStops({ pkg, living }, { now = new Date() } = {}) {
     const found = new Set();
     const note = (year, text) => { if (!dated && +year >= recent && +year <= recent + 2) found.add(text); };
     const visit = (o, k) => {
-      if (Array.isArray(o)) return o.forEach((x) => visit(x, k));
+      if (Array.isArray(o)) return o.forEach((x, i) => {
+        // A filter that feeds an average over a period the caption states is a dated figure, not a line cut short.
+        const then = k === "transform" && typeof x?.filter === "string" ? o.slice(i + 1).flatMap((y) => y?.joinaggregate ?? y?.aggregate ?? []) : [];
+        const years = then.some((y) => /^(mean|average|sum|median)$/.test(y?.op)) ? x.filter.match(/\b20\d\d\b/g) ?? [] : [];
+        if (!(years.length && years.every((y) => +y < recent || String(v?.description ?? "").includes(y)))) visit(x, k);
+      });
       if (o && typeof o === "object") return Object.entries(o).forEach(([a, b]) => visit(b, a));
       if (k === "domainMax") { const m = String(o).match(/^(20\d\d)/); if (m) note(m[1], `domainMax ${o}`); }
       if ((k === "filter" || k === "calculate" || k === "test") && typeof o === "string") {
@@ -406,6 +411,22 @@ export function jobScript({ scripts, scheduled }) {
     if (/verify\s*=\s*False|TLS_REJECT_UNAUTHORIZED|_create_unverified_context|CERT_NONE|rejectUnauthorized:\s*false|curl[^\n]* (-k|--insecure)\b/.test(text)) out.push(`${file} turns certificate checks off, so it would accept data from anyone posing as the source`);
   }
   return [...new Set(out)];
+}
+
+const SAVES = /git push|create-pull-request|add-and-commit|auto-commit|commit-push|push-action/i;
+
+/** A job that saves new data without the shared data gate in front of it. */
+export function jobGate({ scheduled, tables, pkg }) {
+  if (!tables.length && !(pkg?.resources ?? []).length) return [];
+  const out = [];
+  for (const w of scheduled) {
+    const text = w.text.replace(/(^|\s)#.*$/gm, "$1");
+    const save = text.search(SAVES), gate = text.search(/actions\/data-gate@|data-gate\.mjs/);
+    if (save < 0) continue;
+    if (gate < 0) out.push(`${w.file} saves new data without the data gate, so an empty or broken download would be published: add "- uses: datasets/datapressr/.github/actions/data-gate@main" before the step that commits`);
+    else if (gate > save) out.push(`${w.file} runs the data gate after it has saved the data: move it before the step that commits`);
+  }
+  return out;
 }
 
 /** A job that misses new files, or never saves at all. */
@@ -565,6 +586,7 @@ export const CHECKS = {
   "no-chart": noChart,
   "chart-stops": chartStops,
   "job-script": jobScript,
+  "job-gate": jobGate,
   "job-save": jobSave,
   "readme-columns": readmeColumns,
   "readme-row-counts": readmeRowCounts,

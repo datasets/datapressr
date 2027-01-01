@@ -17,7 +17,7 @@ const PKG = {
 };
 const ROWS = ["year,town,widgets", ...Array.from({ length: 40 }, (_, i) => `${2000 + (i % 20)},Town ${i},${100 + i * 7}`)];
 const README = "Annual widgets made in Ruritania.\n\n## Source and licence\n\nRuritanian Statistics Office, public domain.\n";
-const JOB = "on:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  run:\n    steps:\n      - run: python scripts/build.py && git commit -am refresh && git push\n";
+const JOB = "on:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  run:\n    steps:\n      - run: python scripts/build.py\n      - uses: datasets/datapressr/.github/actions/data-gate@main\n      - run: git commit -am refresh && git push\n";
 
 function make({ pkg = PKG, rows = ROWS, readme = README, job = null, extra = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "fault-checks-"));
@@ -231,6 +231,10 @@ test("chart-stops: netherlands-daily-temperature, cocoa-production: a year typed
   assert.match(at(LIVING([chart("Hot days", { layer: [{ transform: [{ filter: "datum.yr >= 1997 && datum.yr <= 2026" }] }] })]))[0], /"Hot days".*datum\.yr <= 2026/);
   assert.match(at(LIVING([chart("Sales", { transform: [{ filter: "datum.day >= '2000-12-01' && datum.day <= '2026-10-01'" }] })]))[0], /2026-10-01/);
   assert.match(at(LIVING([chart("Cocoa", { encoding: { x: { scale: { domainMax: 2027 } } } })]))[0], /domainMax/);
+  // An average over a period the caption states is a dated figure, not a cut-off line (netherlands-daily-temperature, us-fuel-exports).
+  const average = { transform: [{ filter: "datum.yr >= 1997 && datum.yr <= 2026" }, { joinaggregate: [{ op: "mean", field: "n", as: "avg" }] }] };
+  assert.deepEqual(at(LIVING([{ ...chart("Hot days", average), description: "Averages for 1961 to 1990 and 1997 to 2026." }])), []);
+  assert.equal(at(LIVING([chart("Hot days", average)])).length, 1);
   // A past period, a chart whose title names the year, and a frozen dataset are meant to stop.
   assert.deepEqual(at(LIVING([chart("Before the war", { transform: [{ filter: "datum.year <= 1939" }] })])), []);
   assert.deepEqual(at(LIVING([chart("Sales to October 2026", { transform: [{ filter: "datum.day <= '2026-10-01'" }] })])), []);
@@ -320,4 +324,14 @@ test("dead-links: archived copies and sites that answer scripts 'not found' are 
   const out = await deadLinks({ ...ds, pkg: {} }, { fetchImpl, pause: 0 });
   assert.match(out[0], /^1 dead link .*https:\/\/gone\.org\/x/);
   assert.ok(!asked.some((u) => /archive\.org|cdc\.gov|un\.org/.test(u)));
+});
+
+test("job-gate: top-level-domain-names and four others saved whatever they fetched, with no data gate", () => {
+  const gate = "      - uses: datasets/datapressr/.github/actions/data-gate@main\n";
+  const job = (a, b = "") => `on:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  run:\n    steps:\n      - run: python scripts/build.py\n${a}      - run: git add data && git commit -m u && git push\n${b}`;
+  assert.match(only("job-gate", { job: job("") })[0], /refresh\.yml saves new data without the data gate/);
+  assert.deepEqual(only("job-gate", { job: job(gate) }), []);
+  assert.match(only("job-gate", { job: job("", gate) })[0], /after it has saved/);
+  // A job that saves no data (a weekly tidy of issues, a page build) needs none.
+  assert.deepEqual(only("job-gate", { job: "on:\n  schedule:\n    - cron: '0 6 * * 1'\njobs:\n  run:\n    steps:\n      - run: gh issue list\n" }), []);
 });
