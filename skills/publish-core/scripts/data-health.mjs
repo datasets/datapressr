@@ -13,6 +13,8 @@
  *   1. present and parses   2. has rows   3. not an error page
  *   4. hasn't shrunk (below minRatio of before; tables under 10 rows exempt)
  *   5. same shape (header; a populated column gone empty)
+ * In a refresh (the gate), also: no date the last version had may disappear
+ * (oil-prices lost 1,657 days in September 2026, 10% of its rows, and passed).
  * Plus, where datapackage.json `upkeep.gate` names them: minRows, unique key,
  * latest dateField not going backwards (datasets/datapressr#18).
  * Dependency-free apart from the CSV parser in validate-datapackage.mjs.
@@ -25,6 +27,8 @@ import { parseCsv } from "./validate-datapackage.mjs";
 export const DEFAULT_MIN_RATIO = 0.8;
 // Share of the previous version's keys that may disappear in one refresh (upkeep.gate.maxKeyLoss).
 export const DEFAULT_MAX_KEY_LOSS = 0.05;
+// Dates in the previous version that may disappear in one refresh (upkeep.gate.maxDateLoss, a share).
+export const DEFAULT_MAX_DATE_LOSS = 0;
 export const SMALL_TABLE_ROWS = 10;
 /** Per-cell checks (error-page cell, empty column) read at most this many rows. */
 export const SAMPLE_ROWS = 5000;
@@ -68,7 +72,7 @@ function afterNthNewline(text, n) {
 }
 
 /** Data rows in a CSV: newlines outside quotes, minus the header, minus a trailing newline. */
-export function countCsvRows(text) {
+export function countCsvRows(text, delimiter = ",") {
   let n = 0, inQuotes = false, fieldStart = true;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -79,7 +83,7 @@ export function countCsvRows(text) {
     // A quote opens a quoted field only at the start of a field; a stray quote
     // inside a field (legacy files) is just text, as in parseCsv.
     if (c === '"' && fieldStart) { inQuotes = true; fieldStart = false; continue; }
-    if (c === ",") { fieldStart = true; continue; }
+    if (c === delimiter) { fieldStart = true; continue; }
     if (c === "\n") { n++; fieldStart = true; continue; }
     fieldStart = false;
   }
@@ -95,7 +99,7 @@ export function countCsvRows(text) {
 /**
  * Per-file gate settings from datapackage.json `upkeep.gate`: top-level
  * defaults, overridden by `upkeep.gate.resources[<path or resource name>]`.
- * Keys: minRatio, allowSchemaChange, minRows, key (field or [fields]), maxKeyLoss, dateField, noFutureDates.
+ * Keys: minRatio, allowSchemaChange, minRows, key (field or [fields]), maxKeyLoss, maxDateLoss, dateField, noFutureDates.
  */
 export function gateConfig(pkg, path) {
   const g = pkg?.upkeep?.gate ?? {};
@@ -162,7 +166,24 @@ export function checkConstraints(header, rows, { fields = [], missingValues = ["
   return { violations, examples };
 }
 
-export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, dateField, schema, noFutureDates, today } = {}) {
+const DATE_NAME_RE = /^(date|day|week|month|quarter|year|season|fiscal_year|period|observation_date|ref_date|time)$/i;
+
+// A day, month, quarter, week or year. Not a time stamp (sources revise an earthquake's seconds) nor "2024 estimate".
+const DATE_VALUE_RE = /^(\d{4}([-/ ]?(Q[1-4]|W?\d{1,2})([-/]\d{1,2})?)?|\d{1,2}[-/]\d{1,2}[-/]\d{4})$/;
+
+/** Dates at a steady pace (trading days, months, years), not a list of events: the gaps are alike. */
+export function isRegular(sorted) {
+  const t = sorted.map((d) => Date.parse(d)).filter((x) => !Number.isNaN(x));
+  if (t.length < sorted.length || t.length < 3) return true;
+  const gaps = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length * 0.95)] <= 5 * gaps[Math.floor(gaps.length / 2)];
+}
+
+/** The column that dates a table's rows: the one the gate settings name, or one called date, month, year... */
+export const dateColumn = (header, dateField) => (dateField && header.includes(dateField) ? dateField : header.find((h) => DATE_NAME_RE.test(h.trim()))) ?? null;
+
+/** With `dates`, the summary also carries every date in the table (not enumerable: for the gate, not for reports). */
+export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, dateField, schema, noFutureDates, today, dates = false, delimiter = "," } = {}) {
   const s = { path: relPath, kind: kindOf(relPath), bytes: buf.length, rows: null, header: null, emptyCols: null, problems: [] };
   if (buf.length === 0) { s.problems.push("file is empty (0 bytes)"); return s; }
   let text;
@@ -182,12 +203,14 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
     // Old Mac CR-only line endings (sometimes with one trailing LF): one giant
     // "header" otherwise (five-thirty-eight-datasets). A lone CR is a line break.
     if (full.includes("\r")) full = full.replace(/\r(?!\n)/g, "\n");
-    s.rows = countCsvRows(full);
+    s.rows = countCsvRows(full, delimiter);
     const sample = full.slice(0, afterNthNewline(full, sampleRows + 1));
     // Quoting quirks (a stray quote, text after a closing quote) are legacy format
     // issues validate-datapackage reports for a new dataset; they don't make the
     // data broken, and the sample cut can fake an "unterminated quote". Not a problem here.
-    const { rows } = parseCsv(sample);
+    const { rows } = parseCsv(sample, delimiter);
+    // The sample may end inside a quoted cell that holds line breaks (publicbodies): that row is not whole.
+    if (sample.length < full.length && rows.length > 1 && rows.at(-1).length !== rows[0].length) rows.pop();
     if (rows.length === 0 || rows[0].every((h) => h === "")) { s.problems.push("no header row"); return s; }
     s.cols = rows[0].length;
     s.headerHash = hashList(rows[0]);
@@ -205,8 +228,9 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
     // The whole file is parsed only when the dataset asks for it (key, dateField,
     // schema constraints, noFutureDates); otherwise the constraint pass (header
     // against the schema, row width) runs on the sample.
-    const deep = key || dateField || constrainedFields(fields).length > 0 || (noFutureDates && dateField);
-    const all = deep && sample.length !== full.length ? parseCsv(full).rows : rows;
+    const dateCol = dates && rows[0].length <= MAX_HEADER_COLS ? dateColumn(rows[0], dateField) : null;
+    const deep = dateCol || key || dateField || constrainedFields(fields).length > 0 || (noFutureDates && dateField);
+    const all = deep && sample.length !== full.length ? parseCsv(full, delimiter).rows : rows;
     // Always when there is a header: row width on the rows parsed above, plus the
     // schema rules when there is a schema and the future-date rule when asked.
     if (s.header) {
@@ -225,6 +249,12 @@ export function summariseBuffer(buf, relPath, { sampleRows = SAMPLE_ROWS, key, d
         // Kept for comparing with the previous version (keys removed), but not
         // enumerable, so nightly JSON reports stay small: the gate uses it, the watch doesn't.
         Object.defineProperty(s, "keySet", { value: seen, enumerable: false });
+      }
+      if (dateCol) {
+        const c = s.header.indexOf(dateCol);
+        const set = new Set();
+        for (let i = 1; i < all.length; i++) { const v = (all[i][c] ?? "").trim(); if (DATE_VALUE_RE.test(v)) set.add(v); }
+        Object.defineProperty(s, "dates", { value: { column: dateCol, set }, enumerable: false });
       }
       if (dateField) {
         const c = s.header.indexOf(dateField);
@@ -336,12 +366,19 @@ export function resourceFor(pkg, path) {
   return (Array.isArray(pkg?.resources) ? pkg.resources : []).find((r) => typeof r?.path === "string" && r.path.replace(/^\.\//, "") === path) ?? null;
 }
 
+/** The separator a resource declares (`dialect.delimiter`), or a comma. */
+export function delimiterFor(pkg, path) {
+  const d = resourceFor(pkg, path)?.dialect;
+  const c = d?.delimiter ?? d?.csv?.delimiter;
+  return typeof c === "string" && c.length === 1 ? c : ",";
+}
+
 /** Summaries for every data file in a directory, keyed by path. */
-export function summariseDir(dir, { pkg = readPkg(dir), dataDirs, sampleRows } = {}) {
+export function summariseDir(dir, { pkg = readPkg(dir), dataDirs, sampleRows, dates } = {}) {
   const files = {};
   for (const p of dataFilePaths(dir, pkg, { dataDirs })) {
     const { key, dateField, noFutureDates } = gateConfig(pkg, p);
-    files[p] = summariseFile(dir, p, { sampleRows, key, dateField, noFutureDates, schema: resourceFor(pkg, p)?.schema });
+    files[p] = summariseFile(dir, p, { sampleRows, key, dateField, noFutureDates, dates, schema: resourceFor(pkg, p)?.schema, delimiter: delimiterFor(pkg, p) });
   }
   return files;
 }
@@ -353,7 +390,7 @@ const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 
  * datapackage.json schema for this path (field names), if any: a header change
  * the schema agrees with is the auditable way to change shape.
  */
-export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFields = null, allowSchemaChange = false, maxKeyLoss = DEFAULT_MAX_KEY_LOSS } = {}) {
+export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFields = null, allowSchemaChange = false, maxKeyLoss = DEFAULT_MAX_KEY_LOSS, maxDateLoss = DEFAULT_MAX_DATE_LOSS } = {}) {
   const errors = [], warnings = [];
   if (!prev) return { errors, warnings };
   if (cur.missing) { errors.push(`${cur.path}: was in the previous version, now missing`); return { errors, warnings }; }
@@ -379,6 +416,18 @@ export function compareFile(prev, cur, { minRatio = DEFAULT_MIN_RATIO, schemaFie
     for (const k of prev.keySet) if (!cur.keySet.has(k)) { gone++; first ??= k; }
     if (gone > maxKeyLoss * prev.keySet.size) {
       errors.push(`${cur.path}: ${gone} of ${prev.keySet.size} keys from the previous version are gone (first: ${JSON.stringify(first.replace(/\u0000/g, ", "))}; limit ${Math.round(maxKeyLoss * 100)}%, upkeep.gate.maxKeyLoss)`);
+    }
+  }
+  // Dates that were published and are gone: history lost, however few the rows.
+  if (prev.dates && cur.dates?.column === prev.dates.column && prev.dates.set.size >= SMALL_TABLE_ROWS) {
+    const sorted = [...prev.dates.set].sort();
+    const newest = [...cur.dates.set].reduce((a, b) => (b > a ? b : a), "");
+    // The last date may move on: a part-finished week or month is dated by its latest day.
+    if (newest > sorted.at(-1)) sorted.pop();
+    const gone = sorted.filter((d) => !cur.dates.set.has(d));
+    // In a list of events one may be withdrawn or re-dated; a steady series loses none.
+    if (gone.length > Math.max(maxDateLoss * prev.dates.set.size, isRegular([...prev.dates.set].sort()) ? 0 : Math.max(1, prev.dates.set.size * 0.01))) {
+      errors.push(`${cur.path}: ${gone.length} date${gone.length > 1 ? "s" : ""} in ${prev.dates.column} that the previous version had ${gone.length > 1 ? "are" : "is"} gone (${gone.slice(0, 3).join(", ")}${gone.length > 3 ? ", …" : ""}); if the source drops old dates on purpose, set upkeep.gate.maxDateLoss to the share that may go (1 = any)`);
     }
   }
   if (prev.latest && cur.latest && cur.latest < prev.latest) {
@@ -456,7 +505,7 @@ export function checkDataHealth(cur, prev, { pkg = null, minRatio, violationsWit
       (baseline0 || violationsWithoutBaseline === "error" ? errors : warnings).push(`${p}: ${v[k]} row(s) break ${k} (${cur[p].violationExamples?.[k] ?? ""})`);
     }
   }
-  const cfg = (p) => { const g = gateConfig(pkg, p); return { minRatio: minRatio ?? (typeof g.minRatio === "number" ? g.minRatio : DEFAULT_MIN_RATIO), allowSchemaChange: g.allowSchemaChange === true, maxKeyLoss: typeof g.maxKeyLoss === "number" ? g.maxKeyLoss : DEFAULT_MAX_KEY_LOSS }; };
+  const cfg = (p) => { const g = gateConfig(pkg, p); return { minRatio: minRatio ?? (typeof g.minRatio === "number" ? g.minRatio : DEFAULT_MIN_RATIO), allowSchemaChange: g.allowSchemaChange === true, maxKeyLoss: typeof g.maxKeyLoss === "number" ? g.maxKeyLoss : DEFAULT_MAX_KEY_LOSS, maxDateLoss: typeof g.maxDateLoss === "number" ? g.maxDateLoss : DEFAULT_MAX_DATE_LOSS }; };
   const baselines = prev == null ? [] : [].concat(prev);
   const seen = new Set();
   for (const base of baselines) {

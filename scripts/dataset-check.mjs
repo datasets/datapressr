@@ -196,11 +196,12 @@ export function checkDataset(dir, { level = "stock", repoName, facts = {} } = {}
     warnings.push("rule 15 (data is there, same shape) not checked: data-health.mjs is not next to dataset-check.mjs; fetch it too (check incomplete)");
   }
 
-  // Faults found in live datasets in December 2026 (garbled accents, a stray last row, 0 for no figure).
-  if (faults) warnings.push(...faults.faultChecks(dir).map((f) => `${f.id}: ${f.message}`));
+  // Faults found in live datasets in December 2026 (fault-checks.mjs). Those that break the
+  // page or the values stop a new dataset; the rest, and old datasets, get a warning.
+  if (faults) for (const f of faults.faultChecks(dir)) rule(f.id === "second-datapackage" || (isNew && faults.BLOCKS_NEW?.has(f.id)), `${f.id}: ${f.message}`);
 
   // Rule 2: name matches the repo; title and description.
-  if (pkg.name && pkg.name !== name) rule(isNew, `\`name\` "${pkg.name}" differs from the repo name "${name}": the page is made from the repo, so they must match`);
+  if (pkg.name && pkg.name.toLowerCase() !== name.toLowerCase()) rule(isNew, `\`name\` "${pkg.name}" differs from the repo name "${name}": the page is made from the repo, so they must match`);
   for (const f of ["title", "description"]) if (!pkg[f]) rule(isNew, `\`${f}\` is missing`);
 
   // Rule 3: open licence.

@@ -1,7 +1,8 @@
 # Data gate: run between the build step and the commit step of a dataset's
 # refresh workflow. Fails the job, so nothing is committed, when the new data
-# is missing, empty, an error page, shrunk below 80% of what is published, or
-# has a different header. One line per workflow:
+# is missing, empty, an error page, shrunk below 80% of what is published, has a
+# different header, or has lost dates it had. When it passes, git is told about
+# new data files, so a job that asks `git diff --quiet` saves them. One line per workflow:
 #
 #       - uses: datasets/datapressr/.github/actions/data-gate@main
 #
@@ -26,6 +27,6 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        args=("${{ inputs.path }}" --data-dir "${{ inputs.data-dir }}")
+        args=("${{ inputs.path }}" --data-dir "${{ inputs.data-dir }}" --mark-new)
         if [ -n "${{ inputs.min-ratio }}" ]; then args+=(--min-ratio "${{ inputs.min-ratio }}"); fi
         node "${{ github.action_path }}/../../../scripts/data-gate.mjs" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

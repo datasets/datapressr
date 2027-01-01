@@ -1,0 +1,1 @@
+{"name":"oil-prices","resources":[{"name":"brent-daily","path":"data/brent-daily.csv","schema":{"fields":[{"name":"Date","type":"date"},{"name":"Price","type":"number"}]}}],"upkeep":{"mode":"living","refresh":"daily"}}

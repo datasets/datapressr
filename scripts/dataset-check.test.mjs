@@ -388,3 +388,23 @@ test("an axis of counts from 0 to 2,200 is not a time axis", () => {
   assert.deepEqual(cappedTimeAxes({ x: { domain: [0, 2200] } }), []);
   assert.deepEqual(cappedTimeAxes({ x: { domain: [1970, 2025] } }), [2025]);
 });
+
+test("December faults: one that breaks the page or the data fails a new dataset; the same in an old one warns", () => {
+  const dir = fixture();
+  const at = (level) => checkDataset(dir, { level, repoName: "widgets" });
+  // owid-datasets: a second datapackage file made the live page an article with no table, so it fails at both levels.
+  writeFileSync(join(dir, "datapackage-all.json"), "{}");
+  assert.match(at("new").errors.join("\n"), /second-datapackage: datapackage-all\.json/);
+  assert.match(at("stock").errors.join("\n"), /second-datapackage/);
+  rmSync(join(dir, "datapackage-all.json"));
+  // nasdaq-listings: an empty line saved as a row.
+  writeFileSync(join(dir, "data/widgets.csv"), "year,widgets\n2000,10\n2001,12\n2002,20\n,\n");
+  assert.match(at("new").errors.join("\n"), /empty-rows/);
+  assert.match(at("stock").warnings.join("\n"), /empty-rows/);
+  assert.doesNotMatch(at("stock").errors.join("\n"), /empty-rows/);
+});
+
+test("a repo name in capitals matches its lower-case dataset name (ICC-Incoterms)", () => {
+  const dir = fixture();
+  assert.doesNotMatch(checkDataset(dir, { repoName: "Widgets" }).warnings.join("\n"), /differs from the repo name/);
+});

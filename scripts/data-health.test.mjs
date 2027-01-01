@@ -313,3 +313,15 @@ test("a frozen stub with no resources warns instead of failing", () => {
   assert.equal(checkDataHealth({}, null, { pkg: { upkeep: { mode: "frozen", snapshot: "2026-12-06" } } }).errors.length, 0);
   assert.equal(checkDataHealth({}, null, { pkg: {} }).errors.length, 1);
 });
+
+test("a declared delimiter is honoured, and a sample that ends inside a quoted cell is not a ragged row (land-matrix, publicbodies)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "data-health-"));
+  mkdirSync(join(dir, "data"));
+  writeFileSync(join(dir, "datapackage.json"), JSON.stringify({ name: "x", resources: [{ name: "a", path: "data/a.csv", dialect: { delimiter: ";" }, schema: { fields: [{ name: "Deal" }, { name: "Crop" }] } }] }));
+  writeFileSync(join(dir, "data/a.csv"), 'Deal;Crop\n1;"Oil palm, rubber"\n2;Rice\n');
+  const s = summariseDir(dir)["data/a.csv"];
+  assert.deepEqual(s.header, ["Deal", "Crop"]);
+  assert.deepEqual(s.violations, {});
+  const cut = summariseBuffer(Buffer.from("a,b\n1,2\n3,\"one\ntwo\nthree\"\n4,5\n"), "data/x.csv", { sampleRows: 2 });
+  assert.deepEqual(cut.violations, {});
+});

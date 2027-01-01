@@ -317,7 +317,7 @@ const isCsv = (resource) =>
  * @param {string} text
  * @returns {{rows: string[][], lines: number[], issues: {line: number, kind: string, msg: string}[]}}
  */
-export function parseCsv(text) {
+export function parseCsv(text, delimiter = ",") {
   const rows = [];
   const lines = [];
   const issues = [];
@@ -350,7 +350,7 @@ export function parseCsv(text) {
       }
       inQuotes = true;
       quoted = true;
-    } else if (c === ",") {
+    } else if (c === delimiter) {
       row.push(field);
       field = "";
       quoted = false;
