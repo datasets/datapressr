@@ -496,7 +496,7 @@ export function collectLinks({ pkg, readme }) {
   const prose = readme.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ");
   // [text](url), allowing one pair of brackets inside the address.
   for (const m of prose.matchAll(/\]\(\s*<?(https?:\/\/(?:[^\s()<>]|\([^\s()]*\))+)>?/g)) links.add(m[1]);
-  for (const m of prose.matchAll(/(?<![(<\w])https?:\/\/(?:[^\s()<>"'\]]|\([^\s()]*\))+/g)) links.add(m[0].replace(/[.,;:*]+$/, ""));
+  for (const m of prose.matchAll(/(?<![(<\w/])https?:\/\/(?:[^\s()<>"'\]]|\([^\s()]*\))+/g)) links.add(m[0].replace(/[.,;:*]+$/, ""));
   for (const m of prose.matchAll(/href=["'](https?:\/\/[^"']+)["']/g)) links.add(m[1]);
   const walk = (o) => {
     if (typeof o === "string") { if (/^https?:\/\//.test(o)) links.add(o); }
@@ -527,11 +527,17 @@ export async function linkStatus(url, { fetchImpl = fetch, timeout = 20000, retr
   } finally { clearTimeout(timer); }
 }
 
-export async function deadLinks(ds, opts = {}) {
-  const links = collectLinks(ds).slice(0, 40);
+// Archived copies, and sites that answer a script "not found" for pages that open for people
+// (4 and 5 of the 23 links called dead on 26 December 2026).
+const NOT_ASKED = /^https?:\/\/([\w-]+\.)*(archive\.org|archive\.(today|ph)|cdc\.gov|fws\.gov|eia\.gov|un\.org)(\/|$)/i;
+
+export async function deadLinks(ds, { pause = 3000, ...opts } = {}) {
+  const links = collectLinks(ds).filter((u) => !NOT_ASKED.test(u)).slice(0, 40);
   const out = [];
   let i = 0;
-  const worker = async () => { while (i < links.length) { const u = links[i++]; if ((await linkStatus(u, opts)) === "dead") out.push(u); } };
+  const worker = async () => { while (i < links.length) { const u = links[i++]; if ((await linkStatus(u, opts)) !== "dead") continue;
+    await new Promise((ok) => setTimeout(ok, pause));
+    if ((await linkStatus(u, opts)) === "dead") out.push(u); } };
   await Promise.all(Array.from({ length: 6 }, worker));
   return out.length ? [`${out.length} dead link${out.length > 1 ? "s" : ""} (page not found): ${out.slice(0, 6).join(" , ")}`] : [];
 }

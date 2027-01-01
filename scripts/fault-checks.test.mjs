@@ -311,3 +311,13 @@ test("a page loop in a dataset without a schedule is checked too (threatened-spe
   const loop = "    page = 1\n    while True:\n        rows += fetch_page(page)\n        page += 1\n";
   assert.equal(only("job-script", { extra: { "data.py": loop } }).length, 1);
 });
+
+test("dead-links: archived copies and sites that answer scripts 'not found' are left out, and each dead link is asked twice", async () => {
+  const asked = [];
+  const fetchImpl = async (url) => { asked.push(url); return { status: url.includes("flaky") && asked.filter((u) => u === url).length > 1 ? 200 : 404, ok: false, body: null }; };
+  const ds = { pkg: PKG, readme: "[a](https://gone.org/x) [b](https://flaky.org/y) [c](https://web.archive.org/web/2020/https://gone.org/) [d](https://www.cdc.gov/page) [e](https://population.un.org/wpp)" };
+  const { deadLinks } = await import("./fault-checks.mjs");
+  const out = await deadLinks({ ...ds, pkg: {} }, { fetchImpl, pause: 0 });
+  assert.match(out[0], /^1 dead link .*https:\/\/gone\.org\/x/);
+  assert.ok(!asked.some((u) => /archive\.org|cdc\.gov|un\.org/.test(u)));
+});

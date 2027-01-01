@@ -419,7 +419,13 @@ async function lastRefreshRun(org, repo, workflowFile) {
   return r ? { conclusion: r.conclusion, at: r.created_at, event: r.event } : null;
 }
 
-/** Stock run over every public repo in an org that has a datapackage.json. */
+/** Is it this dataset's night to have its links opened? One in seven each night, so every one is done weekly. */
+export function linksDue(name, now = new Date()) {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 7 === Math.floor(now.getTime() / 864e5) % 7;
+}
+
 /**
  * Load a nightly report (array of results, or {date, complete, results}).
  * Returns null for a file that isn't a report.
@@ -451,6 +457,7 @@ export function pickBaselines(dir, { now = new Date(), days = 30 } = {}) {
   return oldest === latest ? [byName(latest)] : [byName(latest), byName(oldest)];
 }
 
+/** Stock run over every public repo in an org that has a datapackage.json. */
 export async function checkOrg(org, { skip = new Set(), limit = Infinity, baselines = [], log = () => {}, checkpoint = () => {} } = {}) {
   const repos = (await listOrgRepos(org)).filter((r) => !skip.has(r.name)).slice(0, limit);
   const results = [];
@@ -510,6 +517,7 @@ export async function checkOrg(org, { skip = new Set(), limit = Infinity, baseli
           r.warnings.push(`${f} is over 50 MB (not downloaded; values not checked)`);
         }
         if (runUnknown) r.warnings.push(`refresh job not checked: could not read the workflows or runs of ${wf ?? "this repo"} (check incomplete)`);
+        if (faults && linksDue(repo.name)) r.warnings.push(...(await faults.deadLinks(faults.loadDataset(dir)).catch(() => [])).map((m) => `dead-links: ${m}`));
         r.errors.push(...(await checkCorePage(repo.name)));
         results.push({ ...row, status: r.errors.length ? "fail" : r.warnings.length ? "warn" : "pass", ...r });
       } catch (e) {

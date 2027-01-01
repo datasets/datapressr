@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, cpSync, rmSync } f
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { emailFiles, checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow, pickBaselines, cappedTimeAxes } from "./dataset-check.mjs";
+import { emailFiles, checkDataset, cronCadence, normaliseLicense, scheduledWorkflows, keepaliveWorkflow, pickBaselines, cappedTimeAxes, linksDue } from "./dataset-check.mjs";
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..", "templates", "commons-dataset");
 
@@ -407,4 +407,11 @@ test("December faults: one that breaks the page or the data fails a new dataset;
 test("a repo name in capitals matches its lower-case dataset name (ICC-Incoterms)", () => {
   const dir = fixture();
   assert.doesNotMatch(checkDataset(dir, { repoName: "Widgets" }).warnings.join("\n"), /differs from the repo name/);
+});
+
+test("the nightly run opens the links of a seventh of the datasets, so each is checked once a week", () => {
+  const names = Array.from({ length: 700 }, (_, i) => `dataset-${i}`);
+  const week = Array.from({ length: 7 }, (_, d) => names.filter((n) => linksDue(n, new Date(Date.UTC(2027, 0, 1 + d)))));
+  assert.deepEqual([...week.flat()].sort(), [...names].sort());
+  assert.ok(week.every((w) => w.length > 60 && w.length < 140));
 });
